@@ -221,7 +221,8 @@ export default function Home() {
               ))}
             </div>
           </div>
-          <div>
+          {/* min-w-0 stops the sliding strip from stretching the page wider than the screen */}
+          <div className="min-w-0">
             <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">
               Toolbox
             </h2>
