@@ -27,6 +27,9 @@ export async function sendMessage(_prev: ContactState, data: FormData): Promise<
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.error("Contact form: RESEND_API_KEY is not set");
+    // The key is a Vercel secret, so it only exists on the live site, not on localhost
+    if (process.env.NODE_ENV !== "production")
+      return { ok: false, message: "Sending is switched off in this local preview. Test the form on the live site." };
     return { ok: false, message: fallback };
   }
 
