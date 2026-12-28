@@ -232,7 +232,6 @@ export function Buddy({ className = "" }: { className?: string }) {
         let hop = 0; // 0 → 1 → 0 while stepping from one stair to the next
         let lead = 0; // which leg leads on the stairs
         let pos = 0; // how many treads down the shown staircase the robot is
-        let face = 0; // which way it faces while crossing a floor (-1 left, 1 right)
         let onStairs = false;
         const sy = window.scrollY;
         if (sy !== lastSy) heading = sy > lastSy ? 1 : -1;
@@ -283,8 +282,6 @@ export function Buddy({ className = "" }: { className?: string }) {
             cx = mix(sideC(on), sideC(on + 1), clamp01((start(on) - tops[on]) / span));
             feet = tops[on];
             w = fw;
-            // Always face the way this crossing goes, so scrolling back up walks it backwards
-            face = Math.sign(sideC(on + 1) - sideC(on));
             shown = stairsFrom(on - 1);
             pos = shown.n;
           } else if (on + 1 < tops.length) {
@@ -402,14 +399,17 @@ export function Buddy({ className = "" }: { className?: string }) {
         const reach = Math.min(1, dist / 300);
         busy += ((striding || hop > 0.05 ? 1 : 0) - busy) * 0.08;
         const look = 1 - busy; // watch where it is going while moving, the pointer otherwise
-        const down = onStairs && heading > 0 ? 0.35 * busy : 0; // watch the stairs on the way down
+        const down = onStairs ? (heading > 0 ? 0.35 : -0.25) * busy : 0; // look down the stairs going down, up them going up
         ex += ((ddx / dist) * reach * look - ex) * 0.1;
         ey += ((ddy / dist) * reach * look + down - ey) * 0.1;
 
-        if (striding && face) turn += (face * 1.15 - turn) * 0.15; // face the way the crossing goes, forwards or backwards
+        // Like a person, it always faces the way it is going: sideways along a floor,
+        // toward the viewer down the stairs, and turned right around to climb back up.
+        if (striding) turn += (Math.sign(dx) * 1.15 - turn) * 0.15;
+        else if (onStairs && heading < 0 && busy > 0.3) turn += ((turn < 0 ? -Math.PI : Math.PI) - turn) * 0.12;
         else turn += (0 - turn) * 0.1;
         robot.rotation.y = turn + ex * 0.22;
-        head.rotation.set(ey * 0.38, ex * 0.6 - turn * 0.25, ex * -0.06);
+        head.rotation.set(ey * 0.38, ex * 0.6 - Math.sin(turn) * 0.3, ex * -0.06);
         for (const eye of eyes) eye.scale.y = !calm && t % 4.5 > 4.38 ? 0.1 : 1; // blink
         for (const pupil of pupils) pupil.position.set(ex * 0.045, ey * -0.04, 0.05); // pupils glance at the pointer
 
