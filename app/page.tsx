@@ -258,7 +258,7 @@ export default function Home() {
           </ol>
         </section>
 
-        <section className="reveal py-16">
+        <section id="more" className="reveal scroll-mt-24 py-16">
           <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">More on GitHub</h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {moreRepos.map((r) => (

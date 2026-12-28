@@ -274,6 +274,30 @@ body {
   transform: translateX(calc(var(--ex, 0) * -12%));
 }
 
+/* Corner companion: the 3D robot docked bottom-right, on a dark badge so it reads over any section */
+@keyframes hop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) scale(0.6);
+  }
+}
+.buddy-dock {
+  animation: hop-in 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.buddy-dock::before {
+  content: "";
+  position: absolute;
+  inset: auto 2% 0;
+  aspect-ratio: 1;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: rgb(28 28 28 / 0.92);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+.buddy-say {
+  animation: hop-in 0.3s ease-out;
+}
+
 /* Tiny robot head on buttons: sized in em so it scales with the button's text */
 .mini-bot {
   display: inline-flex;

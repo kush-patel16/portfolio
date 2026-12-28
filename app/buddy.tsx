@@ -5,13 +5,28 @@ import { BotFace } from "./bot-face";
 
 const GREEN = 0x30d158;
 
-// The full 3D robot in the hero. The 3D library is downloaded only after the
-// page is interactive; until then (or if the device can't do WebGL) the lighter
-// CSS head is shown instead.
+// What the robot says when each section scrolls into view (section id, line)
+const LINES = [
+  ["work", "These are my tools 👇"],
+  ["how", "Here's how they work"],
+  ["automation", "I build automations too"],
+  ["more", "More of my code"],
+  ["about", "A bit about me"],
+  ["contact", "Say hello 👋"],
+];
+
+// The full 3D robot. It starts in the hero; once the hero scrolls away it docks
+// in the bottom-right corner and follows the visitor down the page. The 3D
+// library is downloaded only after the page is interactive; until then (or if
+// the device can't do WebGL) the lighter CSS head is shown instead.
 export function Buddy({ className = "" }: { className?: string }) {
-  const wrap = useRef<HTMLDivElement>(null);
+  const slot = useRef<HTMLDivElement>(null); // the robot's place in the hero layout
+  const wrap = useRef<HTMLDivElement>(null); // holds the canvas; moves to the corner when docked
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const [docked, setDocked] = useState(false);
+  const [say, setSay] = useState("");
+  const [aside, setAside] = useState(false); // stepped out of the way of the contact form
 
   useEffect(() => {
     let stop = () => {};
@@ -122,10 +137,15 @@ export function Buddy({ className = "" }: { className?: string }) {
       add(robot, new RoundedBoxGeometry(1.2, 1.05, 0.95, 8, 0.42), shell, 0, 1.38);
       add(robot, new THREE.TorusGeometry(0.2, 0.04, 12, 32), joint, 0, 1.45, 0.48);
       add(robot, new THREE.CircleGeometry(0.15, 32), chestGlow, 0, 1.45, 0.485);
-      for (const x of [-0.3, 0.3]) {
-        add(robot, new THREE.CapsuleGeometry(0.16, 0.3, 8, 16), joint, x, 0.55);
-        add(robot, new RoundedBoxGeometry(0.46, 0.26, 0.62, 6, 0.12), shell, x, 0.13, 0.1);
-      }
+      // Legs hang from a pivot at the hip so they can step
+      const legs = [-0.3, 0.3].map((x) => {
+        const hip = new THREE.Group();
+        hip.position.set(x, 0.9, 0);
+        robot.add(hip);
+        add(hip, new THREE.CapsuleGeometry(0.16, 0.3, 8, 16), joint, 0, -0.35);
+        add(hip, new RoundedBoxGeometry(0.46, 0.26, 0.62, 6, 0.12), shell, 0, -0.77, 0.1);
+        return hip;
+      });
 
       // Arms hang from a pivot at the shoulder so they can swing
       const arm = (x: number) => {
@@ -158,6 +178,35 @@ export function Buddy({ className = "" }: { className?: string }) {
       el.addEventListener("pointerenter", greet);
       el.addEventListener("pointermove", greet);
 
+      // Corner companion: dock when the hero slot leaves the screen, walk while
+      // the page scrolls, and say a line as each section arrives. Visitors who
+      // asked for reduced motion keep the robot in the hero.
+      let walkUntil = 0;
+      let line = "";
+      let sayTimer = 0;
+      const onScroll = () => {
+        walkUntil = performance.now() + 220;
+        // Never sit on top of the contact form: step aside while it is under the corner
+        const form = document.querySelector("#contact form")?.getBoundingClientRect();
+        setAside(!!form && form.right > window.innerWidth - 130 && form.top < window.innerHeight && form.bottom > window.innerHeight - 160);
+        let current = "";
+        for (const [id, text] of LINES) {
+          const top = document.getElementById(id)?.getBoundingClientRect().top;
+          if (top !== undefined && top < window.innerHeight * 0.55) current = text;
+        }
+        if (current === line) return;
+        line = current;
+        setSay(current);
+        greet();
+        clearTimeout(sayTimer);
+        sayTimer = window.setTimeout(() => setSay(""), 4500);
+      };
+      const dock = new IntersectionObserver(([entry]) => setDocked(!entry.isIntersecting));
+      if (!calm && slot.current) {
+        dock.observe(slot.current);
+        window.addEventListener("scroll", onScroll, { passive: true });
+      }
+
       const resize = () => {
         renderer.setSize(el.clientWidth, el.clientHeight, false);
         camera.aspect = el.clientWidth / el.clientHeight;
@@ -175,6 +224,7 @@ export function Buddy({ className = "" }: { className?: string }) {
       let ex = 0;
       let ey = 0;
       let wave = 0;
+      let walk = 0;
       let frame = 0;
       const tick = (now: number) => {
         frame = requestAnimationFrame(tick);
@@ -196,9 +246,12 @@ export function Buddy({ className = "" }: { className?: string }) {
 
         wave += ((now < waveUntil ? 1 : 0) - wave) * 0.1;
         armR.rotation.z = 0.25 + wave * (1.95 + Math.sin(t * 9) * 0.3);
+        walk += ((now < walkUntil ? 1 : 0) - walk) * 0.15;
+        legs.forEach((leg, i) => (leg.rotation.x = Math.sin(t * 13 + i * Math.PI) * 0.55 * walk)); // alternate steps
         if (!calm) {
-          robot.position.y = Math.sin(t * 1.6) * 0.04;
+          robot.position.y = Math.sin(t * 1.6) * 0.04 + Math.abs(Math.sin(t * 13)) * 0.05 * walk;
           armL.rotation.z = -0.25 + Math.sin(t * 1.6) * 0.05;
+          armL.rotation.x = Math.sin(t * 13) * 0.4 * walk;
           chestGlow.color.setHex(GREEN).multiplyScalar(0.8 + Math.sin(t * 2.4) * 0.2);
         }
         renderer.render(scene, camera);
@@ -211,6 +264,9 @@ export function Buddy({ className = "" }: { className?: string }) {
         window.removeEventListener("pointermove", move);
         el.removeEventListener("pointerenter", greet);
         el.removeEventListener("pointermove", greet);
+        window.removeEventListener("scroll", onScroll);
+        clearTimeout(sayTimer);
+        dock.disconnect();
         ro.disconnect();
         io.disconnect();
         pmrem.dispose();
@@ -225,12 +281,35 @@ export function Buddy({ className = "" }: { className?: string }) {
   }, []);
 
   return (
-    <div ref={wrap} aria-hidden className={`relative aspect-[4/5] shrink-0 ${className}`}>
+    <div ref={slot} className={`relative aspect-[4/5] shrink-0 ${className}`}>
       {!ready && <BotFace className="mx-auto mt-[22%] w-[62%]" />}
-      <canvas
-        ref={canvas}
-        className={`absolute inset-0 size-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
-      />
+      <div
+        ref={wrap}
+        className={
+          docked && ready
+            ? `buddy-dock fixed bottom-3 right-3 z-30 h-[7.5rem] w-24 transition-opacity duration-300 sm:h-36 sm:w-28 ${aside ? "pointer-events-none opacity-0" : ""}`
+            : "absolute inset-0"
+        }
+      >
+        <canvas
+          ref={canvas}
+          aria-hidden
+          className={`absolute inset-0 size-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
+        />
+        {docked && ready && (
+          <>
+            {say && (
+              <span
+                aria-hidden
+                className="buddy-say absolute bottom-[58%] right-[88%] whitespace-nowrap rounded-2xl rounded-br-sm bg-foreground px-3 py-1.5 text-xs font-semibold text-background shadow-lg"
+              >
+                {say}
+              </span>
+            )}
+            <a href="#contact" aria-label="Contact me" className="absolute inset-0 rounded-3xl" />
+          </>
+        )}
+      </div>
     </div>
   );
 }
