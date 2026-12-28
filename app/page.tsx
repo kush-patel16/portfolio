@@ -209,41 +209,41 @@ export default function Home() {
 
         <section
           id="about"
-          className="reveal grid scroll-mt-24 gap-10 py-16 md:grid-cols-2"
+          className="reveal scroll-mt-24 py-16"
         >
-          <div>
+          <div className="max-w-3xl">
             <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">
               About
             </h2>
-            <div className="grid gap-4 text-lg">
+            <div className="grid gap-4 text-xl sm:text-2xl">
               {site.about.map((p) => (
                 <p key={p}>{p}</p>
               ))}
             </div>
           </div>
-          {/* min-w-0 stops the sliding strip from stretching the page wider than the screen */}
-          <div className="min-w-0">
-            <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">
-              Toolbox
-            </h2>
-            <div className="marquee">
+        </section>
+
+        {/* Skills: two tilted ribbons crossing in an X, sliding in opposite directions */}
+        <section aria-label="Toolbox" className="ribbons">
+          {[0, 1].map((r) => (
+            <div key={r} className={`ribbon ${r ? "ribbon-b" : "ribbon-a"}`}>
               <div>
-                {/* Rendered twice for a seamless loop; the copy is hidden from screen readers */}
-                {[0, 1].map((n) => (
-                  <ul key={n} aria-hidden={n === 1} className="flex gap-2 pr-2">
+                {/* Repeated so the loop never shows a gap on wide screens; only the first copy is read aloud */}
+                {[0, 1, 2, 3].map((n) => (
+                  <ul key={n} aria-hidden={r === 1 || n > 0} className="flex">
                     {site.skills.map((s) => (
-                      <li
-                        key={s}
-                        className="whitespace-nowrap rounded-full bg-card px-4 py-2 text-sm"
-                      >
+                      <li key={s} className="flex items-center whitespace-nowrap">
                         {s}
+                        <span aria-hidden className="mx-6 text-[0.7em]">
+                          ✦
+                        </span>
                       </li>
                     ))}
                   </ul>
                 ))}
               </div>
             </div>
-          </div>
+          ))}
         </section>
 
         <section

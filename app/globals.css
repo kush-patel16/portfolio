@@ -12,6 +12,7 @@
 }
 
 body {
+  overflow-x: clip;
   background: var(--color-background);
   color: var(--color-foreground);
 }
@@ -65,22 +66,60 @@ body {
   z-index: -1;
 }
 
-/* Endless skills strip: the list is rendered twice and slides by half its width */
+/* Skills ribbons: each track holds the list four times and slides by half its width */
 @keyframes marquee {
   to {
     transform: translateX(-50%);
   }
 }
-.marquee {
+.ribbons {
+  --tilt: 3deg;
+  position: relative;
+  height: 15rem;
+  /* Break out of the centred page column to the full screen width */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
   overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
-.marquee > div {
+/* Narrow screens need a steeper angle or the two ribbons sit on top of each other */
+@media (max-width: 640px) {
+  .ribbons {
+    --tilt: 9deg;
+  }
+}
+.ribbon {
+  position: absolute;
+  top: 50%;
+  left: -5%;
+  width: 110%;
+  overflow: hidden;
+  padding-block: 0.9rem;
+  font-size: clamp(1.05rem, 2.2vw, 1.6rem);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.ribbon > div {
   display: flex;
   width: max-content;
-  animation: marquee 28s linear infinite;
+  animation: marquee 45s linear infinite;
 }
-.marquee:hover > div {
+.ribbon-a {
+  z-index: 1;
+  background: var(--color-accent);
+  color: #000;
+  transform: translateY(-50%) rotate(calc(var(--tilt) * -1));
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.45);
+}
+.ribbon-b {
+  background: var(--color-card);
+  border-block: 1px solid var(--color-line);
+  transform: translateY(-50%) rotate(var(--tilt));
+}
+.ribbon-b > div {
+  animation-direction: reverse;
+}
+.ribbons:hover .ribbon > div {
   animation-play-state: paused;
 }
 
