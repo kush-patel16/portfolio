@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BotFace } from "./bot-face";
+import { BotFace, MiniBot } from "./bot-face";
 import { ContactForm } from "./contact-form";
 import { moreRepos, projects, site } from "./site";
 import { SmoothScroll } from "./smooth-scroll";
@@ -77,9 +77,9 @@ export default function Home() {
           ))}
           <a
             href="#contact"
-            className="ml-1 whitespace-nowrap rounded-full bg-foreground px-4 py-2 font-medium text-background transition hover:bg-accent"
+            className="ml-1 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-foreground px-4 py-2 font-medium text-background transition hover:bg-accent"
           >
-            Let&apos;s talk
+            Let&apos;s talk <MiniBot />
           </a>
         </nav>
       </header>
@@ -118,9 +118,9 @@ export default function Home() {
             >
               <a
                 href="#work"
-                className="rounded-full bg-accent px-6 py-3 font-medium text-black transition hover:opacity-85"
+                className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-medium text-black transition hover:opacity-85"
               >
-                See my work ↓
+                See my work <MiniBot />
               </a>
               {socials.map((s) => (
                 <External key={s.href} href={s.href}>
@@ -308,9 +308,9 @@ export default function Home() {
                 href={`https://wa.me/${site.whatsapp}`}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full border border-accent px-5 py-2.5 font-medium text-accent transition hover:bg-accent hover:text-black"
+                className="inline-flex items-center gap-2 rounded-full border border-accent px-5 py-2.5 font-medium text-accent transition hover:bg-accent hover:text-black"
               >
-                Chat on WhatsApp ↗
+                Chat on WhatsApp <MiniBot />
               </a>
               <a
                 href={`mailto:${site.email}`}

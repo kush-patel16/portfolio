@@ -274,6 +274,33 @@ body {
   transform: translateX(calc(var(--ex, 0) * -12%));
 }
 
+/* Tiny robot head on buttons: sized in em so it scales with the button's text */
+.mini-bot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18em;
+  width: 1.7em;
+  height: 1.5em;
+  border: 1px solid #4a4a4a;
+  border-radius: 0.5em;
+  background: radial-gradient(circle at 30% 20%, #555, #1c1c1c 60%, #0c0c0c);
+  box-shadow: 0 0.15em 0.4em rgb(0 0 0 / 0.35);
+  transform: rotate(calc(var(--ex, 0) * 8deg));
+  transition: transform 0.2s ease-out;
+}
+.mini-bot > span {
+  width: 0.26em;
+  height: 0.58em;
+  border-radius: 99px;
+  background: var(--color-accent);
+  box-shadow: 0 0 0.35em var(--color-accent);
+  transform: translate(calc(var(--ex, 0) * 0.22em), calc(var(--ey, 0) * 0.16em));
+  transition: transform 0.12s ease-out;
+  animation: blink 4.5s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

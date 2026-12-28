@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { sendMessage } from "./actions";
+import { MiniBot } from "./bot-face";
 
 const field =
   "w-full rounded-2xl border border-line bg-transparent px-4 py-3 outline-none focus:border-accent";
@@ -40,9 +41,9 @@ export function ContactForm() {
       )}
       <button
         disabled={pending}
-        className="justify-self-start rounded-full bg-accent px-6 py-3 font-medium text-black transition hover:opacity-85 disabled:opacity-60"
+        className="inline-flex items-center gap-2 justify-self-start rounded-full bg-accent px-6 py-3 font-medium text-black transition hover:opacity-85 disabled:opacity-60"
       >
-        {pending ? "Sending…" : "Send message"}
+        {pending ? "Sending…" : "Send message"} <MiniBot />
       </button>
     </form>
   );
