@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { BotFace } from "./bot-face";
+import poster from "@/public/buddy-poster.png";
 
 const GREEN = 0x30d158;
 
@@ -24,7 +25,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // the content to the next section. Where it stands is worked out from the scroll
 // position alone, so scrolling back up plays the journey in reverse.
 // The 3D library is downloaded only after the page is interactive; until then
-// (or if the device can't do WebGL) the lighter CSS head is shown instead.
+// (or if the device can't do WebGL) a still picture of the same robot is shown.
 export function Buddy({ className = "" }: { className?: string }) {
   const slot = useRef<HTMLDivElement>(null); // the robot's place in the hero layout
   const wrap = useRef<HTMLDivElement>(null); // holds the canvas; positioned on screen every frame
@@ -49,7 +50,7 @@ export function Buddy({ className = "" }: { className?: string }) {
       try {
         renderer = new THREE.WebGLRenderer({ canvas: canvas.current, antialias: true, alpha: true });
       } catch {
-        return; // no WebGL: keep the CSS head
+        return; // no WebGL: keep the still picture
       }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
@@ -494,7 +495,15 @@ export function Buddy({ className = "" }: { className?: string }) {
 
   return (
     <div ref={slot} className={`relative aspect-[4/5] shrink-0 ${className}`}>
-      {!ready && <BotFace className="mx-auto mt-[22%] w-[62%]" />}
+      {/* Still of the same robot, in place from the first paint, so nothing else ever flashes
+          while the 3D version loads. It fades out as the live robot fades in. */}
+      <Image
+        src={poster}
+        alt=""
+        priority
+        sizes="(min-width: 768px) 256px, 160px"
+        className={`absolute inset-0 size-full transition-opacity duration-500 ${ready ? "opacity-0" : "opacity-100"}`}
+      />
       {/* Moved by the animation loop, relative to this slot; never blocks clicks, and passes under the header */}
       <div ref={wrap} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10 will-change-transform">
         <canvas

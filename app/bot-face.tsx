@@ -41,35 +41,6 @@ function useLook<T extends HTMLElement>() {
   return ref;
 }
 
-// The big CSS-3D robot head in the hero (no 3D library).
-export function BotFace({ className = "" }: { className?: string }) {
-  const ref = useLook<HTMLDivElement>();
-
-  return (
-    <div ref={ref} aria-hidden className={`bot relative aspect-square shrink-0 ${className}`}>
-      <span className="bot-shadow" />
-      <div className="bot-stage">
-        <div className="bot-head">
-          {/* Stacked copies behind the face give the head visible thickness when it turns */}
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <span key={n} className="bot-depth" style={{ transform: `translateZ(${-n * 4.5}cqw)` }} />
-          ))}
-          <span className="bot-antenna" />
-          <span className="bot-antenna-tip" />
-          <span className="bot-ear left-[-6%]" />
-          <span className="bot-ear right-[-6%]" />
-          <span className="bot-shell" />
-          <div className="bot-visor">
-            <span className="bot-eye" />
-            <span className="bot-eye" />
-          </div>
-          <span className="bot-mouth" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // A tiny robot head for the end of a button; its eyes follow the pointer too.
 export function MiniBot() {
   const ref = useLook<HTMLSpanElement>();
