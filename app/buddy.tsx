@@ -20,8 +20,8 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 // The full 3D robot. It starts in the hero, then travels down the page with the
 // visitor: at the top of every section (elements marked data-floor) it walks
-// across the gap from one side to the other, and it drops down to the next
-// section as that one scrolls in. Where it stands is worked out from the scroll
+// across the gap from one side to the other, then goes down a staircase beside
+// the content to the next section. Where it stands is worked out from the scroll
 // position alone, so scrolling back up plays the journey in reverse.
 // The 3D library is downloaded only after the page is interactive; until then
 // (or if the device can't do WebGL) the lighter CSS head is shown instead.
@@ -181,16 +181,28 @@ export function Buddy({ className = "" }: { className?: string }) {
       const main = home.closest("main")!;
       const floors = calm ? [] : [...document.querySelectorAll<HTMLElement>("[data-floor]")];
 
+      // A pool of stair treads, reused for whichever staircase the robot is on
+      const STEPS = 60;
+      const treads = floors.length
+        ? Array.from({ length: STEPS }, () => {
+            const d = document.createElement("div");
+            d.className = "buddy-step";
+            home.appendChild(d);
+            return d;
+          })
+        : [];
+      const treadOn = new Array<boolean>(STEPS).fill(false);
+
+      const smooth = (n: number) => n * n * (3 - 2 * n);
       let lastW = 0;
-      let lastH = 0;
-      let lastX = 0;
-      let stop_ = -1; // which floor the robot is on (-1 = hero)
+      let lastCx = 0;
+      let lastFw = 0;
+      let stop_ = -1; // which floor the robot has reached (-1 = hero)
       let sayTimer = 0;
       let ex = 0;
       let ey = 0;
       let wave = 0;
       let walk = 0;
-      let air = 0;
       let turn = 0;
       let frame = 0;
 
@@ -199,67 +211,122 @@ export function Buddy({ className = "" }: { className?: string }) {
         const t = now / 1000;
         const vh = window.innerHeight;
 
-        // --- Where on screen the robot is, from the scroll position alone ---
+        // --- Where the robot is, worked out from the scroll position alone. ---
+        // Everything is measured on screen, then written relative to the hero slot, so
+        // while the robot stands on a floor or a stair it is carried by the page's own
+        // scrolling and cannot trail behind it.
         const h = home.getBoundingClientRect();
-        let x = h.left;
-        let y = h.top;
+        let cx = h.left + h.width / 2; // centre of the robot
+        let feet = h.top + h.height * 0.93; // the line its feet stand on
         let w = h.width;
-        let ht = h.height;
-        let dropping = 0;
-        let on = -1;
+        let on = -1; // last floor reached
+        let hop = 0; // 0 → 1 → 0 while stepping from one stair to the next
+        let lead = 0; // which leg leads on the stairs
+        let shown: { a: number; gap: number; n: number; xAt: (f: number) => number; zig: (j: number) => number } | null = null;
+        let fw = 0;
 
         if (floors.length) {
           const m = main.getBoundingClientRect();
-          const small = window.innerWidth < 768;
-          const fw = small ? 120 : 200; // robot size once it leaves the hero
-          const fh = fw * 1.25;
-          const left = m.left;
-          const right = m.right - fw;
-          const startRight = h.left + h.width / 2 > window.innerWidth / 2; // leave the hero on the side it stands on
-          const side = (i: number) => ((i % 2 === 0) === startRight ? right : left); // i = how many crossings so far
-          const tops = floors.map((f) => f.getBoundingClientRect().top);
-          const feet = (top: number) => top - fh * 0.93; // canvas top that puts the feet on that line
-
-          // Progress 0..1 of dropping onto floor i, then of walking across it. The first floor
-          // is driven by how far the page has scrolled (on a tall screen it is already in view
-          // at the top of the page); the rest by where the floor is on screen.
           const sy = window.scrollY;
-          const drop = (i: number) => clamp01(i === 0 ? sy / (vh * 0.2) : (vh * 1.1 - tops[i]) / (vh * 0.18));
-          const cross = (i: number) => clamp01(i === 0 ? (sy - vh * 0.2) / (vh * 0.4) : (vh * 0.92 - tops[i]) / (vh * 0.38));
+          fw = window.innerWidth < 768 ? 120 : 200; // robot size once it leaves the hero
+          const tops = floors.map((f) => f.getBoundingClientRect().top);
+          const heroFeet = feet;
+          const heroC = cx;
+          const startRight = cx > window.innerWidth / 2; // leave the hero on the side it stands on
+          const isRight = (i: number) => (i % 2 === 0) === startRight; // which side crossing i starts from
+          const sideC = (i: number) => (isRight(i) ? m.right - fw / 2 : m.left + fw / 2);
+          // Stairs run down beside the content, as far out in the page margin as fits
+          const colC = (i: number) =>
+            isRight(i) ? Math.min(window.innerWidth - 8, m.right + 12 + fw) - fw / 2 : Math.max(8, m.left - 12 - fw) + fw / 2;
 
-          // The floor being approached or stood on is the last one that has started
-          for (let i = 0; i < tops.length; i++) if (drop(i) > 0) on = i;
-          if (on >= 0) {
-            // Where it was on the previous stop (it may still be mid-crossing if that section is short)
-            const fromX = on === 0 ? h.left + (h.width - fw) / 2 : mix(side(on - 1), side(on), cross(on - 1));
-            const fromY = on === 0 ? h.top + h.height * 0.93 - fh * 0.93 : feet(tops[on - 1]);
-            const d = drop(on);
-            if (d < 1) {
-              const e = d * d * (3 - 2 * d);
-              x = mix(fromX, side(on), e);
-              y = mix(fromY, feet(tops[on]), e);
-              w = mix(on === 0 ? h.width : fw, fw, e);
-              ht = w * 1.25;
-              dropping = Math.sin(d * Math.PI);
-            } else {
-              x = mix(side(on), side(on + 1), cross(on));
-              y = feet(tops[on]);
-              w = fw;
-              ht = fh;
-            }
+          // A floor is crossed while it rises from `start` to `start - span` on screen
+          const pin = vh * 0.72;
+          const span = Math.min(vh * 0.3, 240);
+          const heroDoc = heroFeet + sy; // hero feet line with scrolling removed
+          const pin0 = Math.max(pin, heroDoc);
+          const start0 = Math.min(pin0, (tops[0] + sy + heroDoc) / 2); // where the first floor is when the robot lands on it
+          const start = (i: number) => (i === 0 ? start0 : pin);
+
+          if (tops[0] <= start0) on = 0;
+          for (let i = 1; i < tops.length; i++) if (on === i - 1 && tops[i] <= pin) on = i;
+
+          // The staircase from stop k down to stop k + 1 (k = -1 is the hero)
+          const stairsFrom = (k: number) => {
+            const a = k < 0 ? heroFeet : tops[k];
+            const b = tops[k + 1];
+            const n = Math.min(STEPS, Math.max(2, Math.round((b - a) / (fw * 0.32))));
+            const c0 = k < 0 ? heroC : sideC(k + 1);
+            const c1 = sideC(k + 1);
+            const col = colC(k + 1);
+            // swing out to the margin at the top, back in to the next floor at the bottom
+            const xAt = (f: number) => mix(mix(c0, col, smooth(clamp01(f * 5))), c1, smooth(clamp01((f - 0.8) * 5)));
+            const zig = (j: number) => (j <= 0 || j >= n ? 0 : (j % 2 ? 1 : -1) * fw * 0.06); // treads alternate slightly
+            return { a, b, n, gap: (b - a) / n, xAt, zig };
+          };
+
+          if (on >= 0 && tops[on] >= start(on) - span) {
+            // Walking across this floor
+            cx = mix(sideC(on), sideC(on + 1), clamp01((start(on) - tops[on]) / span));
+            feet = tops[on];
+            w = fw;
+            if (on < tops.length) shown = stairsFrom(on - 1);
+          } else if (on + 1 < tops.length) {
+            // Going down the stairs to the next floor. The target line moves down the screen
+            // until it reaches `pin`, then holds there while the page scrolls past.
+            const st = stairsFrom(on);
+            const line = Math.min(st.b, on < 0 ? pin0 : pin, on < 0 ? heroFeet + 2 * sy : 2 * (start(on) - span) - st.a);
+            const q = (line - st.a) / st.gap;
+            const idx = Math.min(st.n - 1, Math.floor(q));
+            const e = smooth(clamp01((q - idx - 0.3) / 0.7)); // rest on each tread, then step to the next
+            const f = (idx + e) / st.n;
+            feet = st.a + (idx + e) * st.gap;
+            cx = st.xAt(f) + mix(st.zig(idx), st.zig(idx + 1), e);
+            w = on < 0 ? mix(h.width, fw, f) : fw;
+            hop = Math.sin(e * Math.PI);
+            lead = idx % 2;
+            shown = st;
+          } else {
+            // Past the last crossing: stay at the end of the last floor
+            feet = tops[on];
+            cx = sideC(on + 1);
+            w = fw;
+            shown = stairsFrom(on - 1);
           }
         }
+        const ht = w * 1.25;
+        const x = cx - w / 2;
+        const y = feet - ht * 0.93; // canvas top that puts the feet on that line
 
-        if (w !== lastW || ht !== lastH) {
+        if (w !== lastW) {
           el.style.width = `${w}px`;
           el.style.height = `${ht}px`;
           renderer.setSize(w, ht, false);
           camera.aspect = w / ht;
           camera.updateProjectionMatrix();
           lastW = w;
-          lastH = ht;
         }
-        el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        el.style.transform = `translate3d(${x - h.left}px, ${y - h.top}px, 0)`;
+
+        // Treads fade in near the robot and out as it walks away from the staircase
+        if (treads.length) {
+          const sw = fw * 0.62;
+          if (fw !== lastFw) {
+            for (const tr of treads) tr.style.width = `${sw}px`;
+            lastFw = fw;
+          }
+          for (let i = 0; i < STEPS; i++) {
+            const j = i + 1;
+            let op = 0;
+            if (shown && j < shown.n) {
+              const ty = shown.a + j * shown.gap;
+              const tx = shown.xAt(j / shown.n) + shown.zig(j);
+              op = clamp01(1 - (Math.abs(ty - feet) - 220) / 180) * clamp01(1 - (Math.abs(tx - cx) - fw * 0.6) / fw);
+              if (op > 0) treads[i].style.transform = `translate3d(${tx - sw / 2 - h.left}px, ${ty - h.top}px, 0)`;
+            }
+            if (op > 0 || treadOn[i]) treads[i].style.opacity = String(op);
+            treadOn[i] = op > 0;
+          }
+        }
 
         // Arriving at a new section: say its line and wave
         if (on !== stop_) {
@@ -273,44 +340,43 @@ export function Buddy({ className = "" }: { className?: string }) {
           }
         }
 
-        const dx = x - lastX;
-        lastX = x;
+        const dx = cx - lastCx;
+        lastCx = cx;
         if (y + ht < 0 || y > vh) return; // off screen: nothing to draw
 
         // --- Pose ---
-        const stepping = !dropping && Math.abs(dx) > 0.15 ? 1 : 0;
-        walk += (stepping - walk) * 0.2;
-        air += (dropping - air) * 0.25;
+        const striding = !hop && Math.abs(dx) > 0.15 ? 1 : 0;
+        walk += (striding - walk) * 0.2;
         // Step phase comes from distance covered, so the feet match the ground instead of sliding
-        const phase = (x * Math.PI * 5.05) / ht;
+        const phase = (cx * Math.PI * 5.05) / ht;
         const stride = Math.sin(phase) * walk;
 
-        const cx = x + w / 2;
         const ddx = px - cx;
         const ddy = py - (y + ht * 0.3);
         const dist = Math.hypot(ddx, ddy) || 1;
         const reach = Math.min(1, dist / 300);
-        const look = 1 - walk; // look where it is going while walking, at the pointer otherwise
+        const look = 1 - Math.max(walk, hop); // watch where it is going while moving, the pointer otherwise
         ex += ((ddx / dist) * reach * look - ex) * 0.12;
-        ey += ((ddy / dist) * reach * look - ey) * 0.12;
+        ey += ((ddy / dist) * reach * look + hop * 0.5 - ey) * 0.12; // glance down at the next stair
 
-        if (stepping) turn += (Math.sign(dx) * 1.15 - turn) * 0.2; // turn the body toward the direction of travel
+        if (striding) turn += (Math.sign(dx) * 1.15 - turn) * 0.2; // turn the body toward the direction of travel
         else turn += (0 - turn) * 0.12;
         robot.rotation.y = turn + ex * 0.22;
         head.rotation.set(ey * 0.38, ex * 0.6 - turn * 0.25, ex * -0.06);
         for (const eye of eyes) eye.scale.y = !calm && t % 4.5 > 4.38 ? 0.1 : 1; // blink
         for (const pupil of pupils) pupil.position.set(ex * 0.045, ey * -0.04, 0.05); // pupils glance at the pointer
 
-        legs[0].rotation.x = stride * 0.6 - air * 0.5;
-        legs[1].rotation.x = -stride * 0.6 - air * 0.9; // legs tuck while dropping
-        wave += ((now < waveUntil && !stepping ? 1 : 0) - wave) * 0.1;
-        armR.rotation.z = 0.25 + wave * (1.95 + Math.sin(t * 9) * 0.3) + air * 1.6;
-        armR.rotation.x = stride * 0.5 * (1 - wave);
-        armL.rotation.z = -0.25 - air * 1.6; // arms fly up while dropping
-        armL.rotation.x = -stride * 0.5;
-        robot.position.y = Math.abs(Math.sin(phase)) * 0.06 * walk;
+        // On the stairs the leading leg reaches forward and down; on a floor the legs stride
+        legs[0].rotation.x = stride * 0.6 - hop * (lead === 0 ? 0.75 : 0.15);
+        legs[1].rotation.x = -stride * 0.6 - hop * (lead === 1 ? 0.75 : 0.15);
+        wave += ((now < waveUntil && !striding && !hop ? 1 : 0) - wave) * 0.1;
+        armR.rotation.z = 0.25 + wave * (1.95 + Math.sin(t * 9) * 0.3) + hop * 0.3;
+        armR.rotation.x = (stride * 0.5 + hop * (lead ? -0.4 : 0.4)) * (1 - wave);
+        armL.rotation.z = -0.25 - hop * 0.3; // arms lift a little for balance
+        armL.rotation.x = -stride * 0.5 + hop * (lead ? 0.4 : -0.4);
+        robot.position.y = Math.abs(Math.sin(phase)) * 0.06 * walk + hop * 0.16;
         if (!calm) {
-          robot.position.y += Math.sin(t * 1.6) * 0.04 * (1 - walk);
+          robot.position.y += Math.sin(t * 1.6) * 0.04 * (1 - walk) * (1 - hop);
           chestGlow.color.setHex(GREEN).multiplyScalar(0.8 + Math.sin(t * 2.4) * 0.2);
         }
         renderer.render(scene, camera);
@@ -321,6 +387,7 @@ export function Buddy({ className = "" }: { className?: string }) {
       stop = () => {
         cancelAnimationFrame(frame);
         clearTimeout(sayTimer);
+        for (const tr of treads) tr.remove();
         window.removeEventListener("pointermove", move);
         pmrem.dispose();
         renderer.dispose();
@@ -336,8 +403,8 @@ export function Buddy({ className = "" }: { className?: string }) {
   return (
     <div ref={slot} className={`relative aspect-[4/5] shrink-0 ${className}`}>
       {!ready && <BotFace className="mx-auto mt-[22%] w-[62%]" />}
-      {/* Fixed to the screen and moved by the animation loop; never blocks clicks on the page beneath */}
-      <div ref={wrap} aria-hidden className="pointer-events-none fixed left-0 top-0 z-30">
+      {/* Moved by the animation loop, relative to this slot; never blocks clicks on the page beneath */}
+      <div ref={wrap} aria-hidden className="pointer-events-none absolute left-0 top-0 z-30 will-change-transform">
         <canvas
           ref={canvas}
           className={`block size-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
