@@ -4,6 +4,7 @@ import ipoLens from "@/public/projects/ipo-lens.png";
 import ipoLensMobile from "@/public/projects/ipo-lens-mobile.png";
 import botChat from "@/public/projects/support-bot-chat.png";
 import botDashboard from "@/public/projects/support-bot-dashboard.png";
+import botWorkflow from "@/public/projects/support-bot-n8n.png";
 import tokenPilot from "@/public/projects/tokenpilot.png";
 import tokenPilotMobile from "@/public/projects/tokenpilot-mobile.png";
 
@@ -30,6 +31,7 @@ export const site = {
     "Shopify / Liquid",
     "Chrome Extensions",
     "AI integrations",
+    "n8n automation",
     "Vercel",
   ],
 };
@@ -97,7 +99,7 @@ export const projects: Project[] = [
     summary: "A store chatbot that answers shoppers and hands over to a person when it should.",
     points: [
       "Answers questions about products, orders, shipping and returns from the store's own FAQs",
-      "One click to talk to a person, with a live inbox for the support team",
+      "Runs on an n8n automation that routes each message to FAQs, AI, order lookup or a person",
       "Dashboard across multiple stores: answer rate, unanswered questions, feedback and ratings",
     ],
     steps: [
@@ -105,7 +107,7 @@ export const projects: Project[] = [
       "The bot answers from the store's own FAQs, products and orders.",
       "When it can't help, one click brings in a person, and the team replies from a shared inbox.",
     ],
-    tags: ["AI", "E-commerce", "Live chat", "Analytics"],
+    tags: ["AI", "n8n", "E-commerce", "Live chat"],
     color: "#f46b5d",
     image: botDashboard,
     overlay: botChat,
@@ -140,3 +142,29 @@ export const moreRepos = [
     href: "https://github.com/kush-patel16/weather-app",
   },
 ];
+
+// The n8n workflow behind the AI Support Bot, shown in the "Automation" section
+export const automation = {
+  title: "The workflow behind the support bot",
+  intro:
+    "The bot's brain is an automation I built in n8n. Around 30 connected steps take each shopper message from the chat widget to the right answer, with no code to redeploy when the logic changes.",
+  image: botWorkflow,
+  steps: [
+    {
+      name: "Receive",
+      about: "A webhook takes the message from the chat widget and loads the store's context and the conversation so far.",
+    },
+    {
+      name: "Understand",
+      about: "The message is matched against the store's FAQs by meaning, and an AI model classifies anything that doesn't match.",
+    },
+    {
+      name: "Route",
+      about: "A router picks one path: FAQ answer, AI answer from store content, order status, order history, product lookup, or hand-off to a person.",
+    },
+    {
+      name: "Reply and alert",
+      about: "The reply goes back to the widget and is logged to the database. If a person is needed, the team gets an email alert.",
+    },
+  ],
+};

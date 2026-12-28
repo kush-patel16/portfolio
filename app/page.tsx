@@ -2,7 +2,7 @@ import Image from "next/image";
 import { MiniBot } from "./bot-face";
 import { Buddy } from "./buddy";
 import { ContactForm } from "./contact-form";
-import { moreRepos, projects, site } from "./site";
+import { automation, moreRepos, projects, site } from "./site";
 import { SmoothScroll } from "./smooth-scroll";
 
 const nav = [
@@ -230,6 +230,32 @@ export default function Home() {
               </article>
             ))}
           </div>
+        </section>
+
+        <section id="automation" className="reveal scroll-mt-24 py-16">
+          <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">Automation · n8n</h2>
+          <div className="grid gap-10 md:grid-cols-2">
+            <p className="text-3xl font-medium tracking-tight sm:text-4xl">{automation.title}</p>
+            <p className="text-lg text-muted">{automation.intro}</p>
+          </div>
+          <div className="mt-10 overflow-hidden rounded-3xl border border-line">
+            <Image
+              src={automation.image}
+              alt="n8n workflow named Support – Chat Router: a webhook feeds a router that branches to FAQ, AI answer, order status, products, order history and hand-off, then builds a reply, logs it and sends an email alert"
+              sizes="(min-width: 1152px) 1088px, 100vw"
+              quality={95}
+              className="w-full"
+            />
+          </div>
+          <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {automation.steps.map((step, i) => (
+              <li key={step.name}>
+                <p className="font-mono text-sm text-accent">0{i + 1}</p>
+                <p className="mt-2 font-medium">{step.name}</p>
+                <p className="mt-2 text-sm text-muted">{step.about}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <section className="reveal py-16">
