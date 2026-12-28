@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { BotFace, MiniBot } from "./bot-face";
+import { MiniBot } from "./bot-face";
+import { Buddy } from "./buddy";
 import { ContactForm } from "./contact-form";
 import { moreRepos, projects, site } from "./site";
 import { SmoothScroll } from "./smooth-scroll";
@@ -87,7 +88,7 @@ export default function Home() {
       <main id="top">
         <section className="relative flex min-h-[min(78vh,44rem)] flex-col justify-center gap-10 py-16 md:flex-row md:items-center md:justify-between">
           <div className="glow" aria-hidden />
-          <BotFace className="rise order-first mt-6 w-28 md:order-last md:mt-0 md:w-56" />
+          <Buddy className="rise order-first mt-6 w-40 md:order-last md:mt-0 md:w-64" />
           <div>
             <p className="rise mb-8 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-xs text-muted">
               <span className="size-2 rounded-full bg-accent" aria-hidden />
