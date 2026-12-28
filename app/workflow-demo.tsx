@@ -96,7 +96,8 @@ export function WorkflowDemo() {
     };
   }, []);
 
-  const run = runs[Math.floor(step / 5) % runs.length];
+  const runIndex = Math.floor(step / 5) % runs.length;
+  const run = runs[runIndex];
   const phase = step % 5; // 0 ask · 1 router · 2 branch · 3 reply · 4 hold
   const wire = (from: number) => (phase < from ? "flow-wire" : phase === from ? "flow-wire flow-live" : "flow-wire flow-lit");
   const at = (from: number) => (phase < from ? "idle" : phase === from ? "active" : "done");
@@ -108,9 +109,36 @@ export function WorkflowDemo() {
       aria-label="Animated diagram of the support bot workflow: a shopper's message goes from the chat widget to a router, which sends it to an FAQ answer, an AI answer, an order lookup or a person, and then a reply goes back to the shopper."
       className="flow-board"
     >
-      <p className="absolute right-4 top-4 z-10 rounded-full border border-line bg-background/60 px-3 py-1 font-mono text-[10px] text-muted sm:text-xs">
-        Built with n8n
-      </p>
+      {/* Header: what is playing on the left, the n8n mark on the right */}
+      <div className="relative z-10 flex items-start justify-between gap-4" aria-hidden>
+        <div>
+          <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-accent sm:text-xs">
+            <span className="flow-pulse size-2 rounded-full bg-accent" />
+            Live run {runIndex + 1} of {runs.length}
+          </p>
+          <p className="mt-2 text-xl font-medium tracking-tight sm:text-3xl">One message, start to finish</p>
+          {/* one bar per example; the current one is lit */}
+          <div className="mt-3 flex gap-1.5">
+            {runs.map((r, i) => (
+              <span key={r.ask} className={`h-1 w-6 rounded-full transition-colors duration-500 ${i === runIndex ? "bg-accent" : "bg-white/15"}`} />
+            ))}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1.5 pl-3 pr-1.5 text-xs text-muted sm:text-sm">
+          Built with
+          <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-semibold text-[#1a1a1a]">
+            {/* n8n's connected-nodes mark, redrawn */}
+            <svg viewBox="0 0 38 24" className="h-3.5 w-auto sm:h-4" fill="none" stroke="#ea4b71" strokeWidth="2.6" strokeLinecap="round">
+              <circle cx="5" cy="12" r="3.2" />
+              <circle cx="15.5" cy="12" r="3.2" />
+              <circle cx="32.5" cy="5" r="3.2" />
+              <circle cx="32.5" cy="19" r="3.2" />
+              <path d="M8.2 12h4.1M18.7 12h1.6c3.4 0 2.6-7 6-7h3M20.3 12c3.4 0 2.6 7 6 7h3" />
+            </svg>
+            n8n
+          </span>
+        </div>
+      </div>
       <div className="flow-stage" aria-hidden>
         {/* Wires stretch with the board; non-scaling strokes keep them the same thickness */}
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full">
