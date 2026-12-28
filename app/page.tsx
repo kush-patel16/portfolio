@@ -42,8 +42,8 @@ export default function Home() {
   return (
     <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
       <SmoothScroll />
-      {/* Floating pill header: stays on screen, blurs what scrolls behind it */}
-      <header className="rise sticky top-4 z-20 mt-4 flex items-center justify-between rounded-full border border-line bg-background/70 py-2 pl-2 pr-2 backdrop-blur-md">
+      {/* Floating pill header: stays on screen. Near-solid rather than blurred, because a live blur is redrawn on every scroll frame */}
+      <header className="rise sticky top-4 z-20 mt-4 flex items-center justify-between rounded-full border border-line bg-background/90 py-2 pl-2 pr-2">
         <a href="#top" className="flex items-center gap-3">
           {/* KP monogram, transparent background. The same mark is the browser tab icon (app/icon.svg) */}
           <svg
@@ -94,7 +94,7 @@ export default function Home() {
               <span className="size-2 rounded-full bg-accent" aria-hidden />
               Open to roles and freelance work
             </p>
-            <h1 className="max-w-4xl text-5xl font-medium leading-[1.05] tracking-tight sm:text-7xl">
+            <h1 className="max-w-4xl text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
               {/* One span per word so the headline rises in word by word */}
               {site.headline.split(" ").map((w, i) => (
                 <span key={i}>
@@ -210,7 +210,7 @@ export default function Home() {
 
         <section id="how" className="reveal scroll-mt-24 py-20">
           <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">How they work</h2>
-          <div data-floor className="grid gap-6 md:grid-cols-3">
+          <div data-floor className="grid gap-6 lg:grid-cols-3">
             {projects.map((p) => (
               <article key={p.title} className="rounded-3xl bg-card p-8">
                 <h3 className="flex items-center gap-3 text-xl font-medium">

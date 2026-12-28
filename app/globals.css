@@ -38,10 +38,17 @@ body {
   animation-delay: calc(var(--d, 0) * 1ms);
 }
 
-/* Scroll reveal. Browsers without scroll-driven animations just show the content. */
+/* Scroll reveal: sections fade in as they enter. Fade only, no sliding, so content
+   keeps exact pace with the scroll in both directions. Browsers without
+   scroll-driven animations just show the content. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @supports (animation-timeline: view()) {
   .reveal {
-    animation: rise linear both;
+    animation: fade-in linear both;
     animation-timeline: view();
     animation-range: entry 0% entry 45%;
   }
@@ -280,7 +287,7 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 25;
+  z-index: 9;
   height: 13px;
   border-top: 1px solid color-mix(in srgb, var(--color-accent) 80%, transparent);
   border-radius: 0 0 4px 4px;

@@ -214,6 +214,11 @@ export function Buddy({ className = "" }: { className?: string }) {
       let lastFeetDoc = 0;
       let lastSy = 0;
       let heading = 1; // 1 = scrolling down the page, -1 = back up
+      let headingAcc = 0; // scroll travelled in one direction, so a stray pixel cannot flip the heading
+      let facing = 0; // the turn it is easing toward
+      let movedAt = 0; // when it last walked or stepped
+      let fadeFrom = -1e9; // when it last appeared somewhere new (small screens)
+      let lastOp = 1;
 
       const tick = (now: number) => {
         frame = requestAnimationFrame(tick);
@@ -234,20 +239,35 @@ export function Buddy({ className = "" }: { className?: string }) {
         let pos = 0; // how many treads down the shown staircase the robot is
         let onStairs = false;
         const sy = window.scrollY;
-        if (sy !== lastSy) heading = sy > lastSy ? 1 : -1;
+        const dsy = sy - lastSy;
         lastSy = sy;
-        let shown: { a: number; gap: number; n: number; xAt: (f: number) => number; zig: (j: number) => number } | null = null;
+        if (dsy) {
+          headingAcc = Math.sign(dsy) === Math.sign(headingAcc) ? headingAcc + dsy : dsy;
+          if (Math.abs(headingAcc) > 6) heading = Math.sign(headingAcc);
+        }
+        let roomy = true; // is there page margin for the staircase to run beside the content?
+        let shown: { k: number; a: number; gap: number; n: number; xAt: (f: number) => number; zig: (j: number) => number } | null = null;
         let fw = 0;
 
         if (floors.length) {
           const m = main.getBoundingClientRect();
-          fw = window.innerWidth < 768 ? 120 : 200; // robot size once it leaves the hero
+          fw = Math.round(Math.min(200, Math.max(96, window.innerWidth * 0.14))); // robot size once it leaves the hero
+          // The stairs need a margin beside the content. Without one (laptops, tablets, phones)
+          // they would cover the text, so there the robot only walks across the gaps between
+          // sections and reappears at the next one.
+          roomy = Math.min(m.left, window.innerWidth - m.right) + 40 >= fw + 16;
           const tops = floors.map((f) => f.getBoundingClientRect().top);
           const heroFeet = feet;
           const heroC = cx;
           const startRight = cx > window.innerWidth / 2; // leave the hero on the side it stands on
           const isRight = (i: number) => (i % 2 === 0) === startRight; // which side crossing i starts from
-          const sideC = (i: number) => (isRight(i) ? m.right - fw / 2 : m.left + fw / 2);
+          // On the left it stops clear of the section label that sits there
+          const sideC = (i: number) => (isRight(i) ? m.right - fw / 2 : m.left + 176 + fw / 2);
+          // Where crossing i starts and ends. With stairs it zig-zags down the page; without
+          // them it reappears at each section, so it always goes left to right and comes to
+          // rest on the right, away from the labels.
+          const fromC = (i: number) => (roomy ? sideC(i) : m.left + fw / 2);
+          const toC = (i: number) => (roomy ? sideC(i + 1) : m.right - fw / 2);
           // Stairs run down beside the content, as far out in the page margin as fits
           const colC = (i: number) =>
             isRight(i) ? Math.min(window.innerWidth - 8, m.right + 12 + fw) - fw / 2 : Math.max(8, m.left - 12 - fw) + fw / 2;
@@ -274,16 +294,23 @@ export function Buddy({ className = "" }: { className?: string }) {
             // swing out to the margin at the top, back in to the next floor at the bottom
             const xAt = (f: number) => mix(mix(c0, col, smooth(clamp01(f * 5))), c1, smooth(clamp01((f - 0.8) * 5)));
             const zig = (j: number) => (j <= 0 || j >= n ? 0 : (j % 2 ? 1 : -1) * fw * 0.06); // treads alternate slightly
-            return { a, b, n, gap: (b - a) / n, xAt, zig };
+            return { k, a, b, n, gap: (b - a) / n, xAt, zig };
           };
 
           if (on >= 0 && tops[on] >= start(on) - span) {
             // Walking across this floor
-            cx = mix(sideC(on), sideC(on + 1), clamp01((start(on) - tops[on]) / span));
+            cx = mix(fromC(on), toC(on), clamp01((start(on) - tops[on]) / span));
             feet = tops[on];
             w = fw;
-            shown = stairsFrom(on - 1);
-            pos = shown.n;
+            if (roomy) shown = stairsFrom(on - 1);
+            pos = shown ? shown.n : 0;
+          } else if (!roomy) {
+            // No room for stairs: wait where it is (the hero, or the end of the last floor crossed)
+            if (on >= 0) {
+              feet = tops[on];
+              cx = toC(on);
+              w = fw;
+            }
           } else if (on + 1 < tops.length) {
             // Going down the stairs to the next floor. The target line moves down the screen
             // until it reaches `pin`, then holds there while the page scrolls past.
@@ -309,11 +336,19 @@ export function Buddy({ className = "" }: { className?: string }) {
           } else {
             // Past the last crossing: stay at the end of the last floor
             feet = tops[on];
-            cx = sideC(on + 1);
+            cx = toC(on);
             w = fw;
-            shown = stairsFrom(on - 1);
-            pos = shown.n;
+            if (roomy) shown = stairsFrom(on - 1);
+            pos = shown ? shown.n : 0;
           }
+        }
+
+        // On small screens it reappears at each section instead of taking stairs: fade it in
+        if (!roomy && on !== stop_) fadeFrom = now;
+        const fade = clamp01((now - fadeFrom) / 350);
+        if (fade !== lastOp) {
+          el.style.opacity = String(fade);
+          lastOp = fade;
         }
 
         // Smooth out the two things that would otherwise snap: sideways position, and the
@@ -359,6 +394,7 @@ export function Buddy({ className = "" }: { className?: string }) {
               // Show the tread underfoot and the next two in the direction of travel
               const ahead = (j - pos) * heading;
               op = clamp01((ahead + 0.7) / 0.4) * clamp01((2.6 - ahead) / 0.4);
+              if (shown.k < 0) op *= clamp01(pos * 3); // no stairs under the hero until it sets off
               if (op > 0) {
                 const ty = shown.a + j * shown.gap;
                 const tx = shown.xAt(j / shown.n) + shown.zig(j);
@@ -405,9 +441,18 @@ export function Buddy({ className = "" }: { className?: string }) {
 
         // Like a person, it always faces the way it is going: sideways along a floor,
         // toward the viewer down the stairs, and turned right around to climb back up.
-        if (striding) turn += (Math.sign(dx) * 1.15 - turn) * 0.15;
-        else if (onStairs && heading < 0 && busy > 0.3) turn += ((turn < 0 ? -Math.PI : Math.PI) - turn) * 0.12;
-        else turn += (0 - turn) * 0.1;
+        // It keeps that facing for a moment after it stops, so pauses between wheel
+        // notches do not make it spin back and forth.
+        if (striding) {
+          facing = Math.sign(dx) * 1.15;
+          movedAt = now;
+        } else if (hop > 0.05) {
+          facing = heading < 0 ? (turn < 0 ? -Math.PI : Math.PI) : 0;
+          movedAt = now;
+        } else if (now - movedAt > 900) {
+          facing = 0;
+        }
+        turn += (facing - turn) * 0.12;
         robot.rotation.y = turn + ex * 0.22;
         head.rotation.set(ey * 0.38, ex * 0.6 - Math.sin(turn) * 0.3, ex * -0.06);
         for (const eye of eyes) eye.scale.y = !calm && t % 4.5 > 4.38 ? 0.1 : 1; // blink
@@ -450,8 +495,8 @@ export function Buddy({ className = "" }: { className?: string }) {
   return (
     <div ref={slot} className={`relative aspect-[4/5] shrink-0 ${className}`}>
       {!ready && <BotFace className="mx-auto mt-[22%] w-[62%]" />}
-      {/* Moved by the animation loop, relative to this slot; never blocks clicks on the page beneath */}
-      <div ref={wrap} aria-hidden className="pointer-events-none absolute left-0 top-0 z-30 will-change-transform">
+      {/* Moved by the animation loop, relative to this slot; never blocks clicks, and passes under the header */}
+      <div ref={wrap} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10 will-change-transform">
         <canvas
           ref={canvas}
           className={`block size-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
