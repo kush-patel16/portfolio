@@ -4,6 +4,7 @@ import { Buddy } from "./buddy";
 import { ContactForm } from "./contact-form";
 import { automation, moreRepos, projects, site } from "./site";
 import { SmoothScroll } from "./smooth-scroll";
+import { WorkflowDemo } from "./workflow-demo";
 
 const nav = [
   { label: "Work", href: "#work" },
@@ -238,14 +239,8 @@ export default function Home() {
             <p className="text-3xl font-medium tracking-tight sm:text-4xl">{automation.title}</p>
             <p className="text-lg text-muted">{automation.intro}</p>
           </div>
-          <div className="mt-10 overflow-hidden rounded-3xl border border-line">
-            <Image
-              src={automation.image}
-              alt="n8n workflow named Support – Chat Router: a webhook feeds a router that branches to FAQ, AI answer, order status, products, order history and hand-off, then builds a reply, logs it and sends an email alert"
-              sizes="(min-width: 1152px) 1088px, 100vw"
-              quality={95}
-              className="w-full"
-            />
+          <div className="mt-10">
+            <WorkflowDemo />
           </div>
           <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {automation.steps.map((step, i) => (
@@ -256,6 +251,20 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          <details className="mt-8">
+            <summary className="cursor-pointer text-sm text-muted transition hover:text-accent">
+              See the real workflow in n8n
+            </summary>
+            <div className="mt-4 overflow-hidden rounded-3xl border border-line">
+              <Image
+                src={automation.image}
+                alt="n8n workflow named Support – Chat Router: a webhook feeds a router that branches to FAQ, AI answer, order status, products, order history and hand-off, then builds a reply, logs it and sends an email alert"
+                sizes="(min-width: 1152px) 1088px, 100vw"
+                quality={95}
+                className="w-full"
+              />
+            </div>
+          </details>
         </section>
 
         <section id="more" className="reveal scroll-mt-24 py-20">

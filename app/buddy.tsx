@@ -30,6 +30,7 @@ export function Buddy({ className = "" }: { className?: string }) {
   const slot = useRef<HTMLDivElement>(null); // the robot's place in the hero layout
   const wrap = useRef<HTMLDivElement>(null); // holds the canvas; positioned on screen every frame
   const canvas = useRef<HTMLCanvasElement>(null);
+  const bubble = useRef<HTMLSpanElement>(null);
   const [ready, setReady] = useState(false);
   const [say, setSay] = useState("");
 
@@ -380,6 +381,12 @@ export function Buddy({ className = "" }: { className?: string }) {
           lastW = w;
         }
         el.style.transform = `translate3d(${x - h.left}px, ${y - h.top}px, 0)`;
+        // Keep the speech bubble centred over the robot, but never off the side of the screen
+        if (bubble.current) {
+          const bw = bubble.current.offsetWidth;
+          const left = Math.min(Math.max(cx - bw / 2, 8), document.documentElement.clientWidth - 8 - bw);
+          bubble.current.style.left = `${left - x}px`;
+        }
 
         // Treads fade in near the robot and out as it walks away from the staircase
         if (treads.length) {
@@ -511,7 +518,7 @@ export function Buddy({ className = "" }: { className?: string }) {
           className={`block size-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
         />
         {say && (
-          <span className="buddy-say absolute bottom-[92%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-foreground px-3 py-1.5 text-xs font-semibold text-background shadow-lg">
+          <span ref={bubble} className="buddy-say absolute bottom-[92%] whitespace-nowrap rounded-2xl bg-foreground px-3 py-1.5 text-xs font-semibold text-background shadow-lg">
             {say}
           </span>
         )}
