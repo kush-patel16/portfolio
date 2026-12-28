@@ -88,7 +88,7 @@ export default function Home() {
       <main id="top">
         <section className="relative flex min-h-[min(78vh,44rem)] flex-col justify-center gap-10 py-16 md:flex-row md:items-center md:justify-between">
           <div className="glow" aria-hidden />
-          <Buddy className="rise order-first mt-6 w-40 md:order-last md:mt-0 md:w-64" />
+          <Buddy className="order-first mt-6 w-40 md:order-last md:mt-0 md:w-64" />
           <div>
             <p className="rise mb-8 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-xs text-muted">
               <span className="size-2 rounded-full bg-accent" aria-hidden />
@@ -132,11 +132,11 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="work" className="scroll-mt-24 py-16">
+        <section id="work" className="scroll-mt-24 py-20">
           <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">
             Selected work
           </h2>
-          <div className="grid gap-6">
+          <div data-floor className="grid gap-6">
             {projects.map((p, i) => (
               <article
                 key={p.title}
@@ -208,9 +208,9 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="how" className="reveal scroll-mt-24 py-16">
+        <section id="how" className="reveal scroll-mt-24 py-20">
           <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">How they work</h2>
-          <div className="grid gap-6 md:grid-cols-3">
+          <div data-floor className="grid gap-6 md:grid-cols-3">
             {projects.map((p) => (
               <article key={p.title} className="rounded-3xl bg-card p-8">
                 <h3 className="flex items-center gap-3 text-xl font-medium">
@@ -232,9 +232,9 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="automation" className="reveal scroll-mt-24 py-16">
+        <section id="automation" className="reveal scroll-mt-24 py-20">
           <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">Automation · n8n</h2>
-          <div className="grid gap-10 md:grid-cols-2">
+          <div data-floor className="grid gap-10 md:grid-cols-2">
             <p className="text-3xl font-medium tracking-tight sm:text-4xl">{automation.title}</p>
             <p className="text-lg text-muted">{automation.intro}</p>
           </div>
@@ -258,9 +258,9 @@ export default function Home() {
           </ol>
         </section>
 
-        <section id="more" className="reveal scroll-mt-24 py-16">
+        <section id="more" className="reveal scroll-mt-24 py-20">
           <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">More on GitHub</h2>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ul data-floor className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {moreRepos.map((r) => (
               <li key={r.href}>
                 <a
@@ -282,13 +282,13 @@ export default function Home() {
 
         <section
           id="about"
-          className="reveal scroll-mt-24 py-16"
+          className="reveal scroll-mt-24 py-20"
         >
           <div className="max-w-3xl">
             <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">
               About
             </h2>
-            <div className="grid gap-4 text-xl sm:text-2xl">
+            <div data-floor className="grid gap-4 text-xl sm:text-2xl">
               {site.about.map((p) => (
                 <p key={p}>{p}</p>
               ))}
@@ -321,9 +321,9 @@ export default function Home() {
 
         <section
           id="contact"
-          className="reveal grid scroll-mt-24 gap-10 py-16 md:grid-cols-2"
+          className="reveal grid scroll-mt-24 gap-10 py-20 md:grid-cols-2"
         >
-          <div>
+          <div data-floor>
             <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">
               Contact
             </h2>

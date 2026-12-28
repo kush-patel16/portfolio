@@ -5,28 +5,32 @@ import { BotFace } from "./bot-face";
 
 const GREEN = 0x30d158;
 
-// What the robot says when each section scrolls into view (section id, line)
-const LINES = [
-  ["work", "These are my tools 👇"],
-  ["how", "Here's how they work"],
-  ["automation", "I build automations too"],
-  ["more", "More of my code"],
-  ["about", "A bit about me"],
-  ["contact", "Say hello 👋"],
-];
+// What the robot says when it arrives at each section (section id, line)
+const LINES: Record<string, string> = {
+  work: "These are my tools 👇",
+  how: "Here's how they work",
+  automation: "I build automations too",
+  more: "More of my code",
+  about: "A bit about me",
+  contact: "Say hello 👋",
+};
 
-// The full 3D robot. It starts in the hero; once the hero scrolls away it docks
-// in the bottom-right corner and follows the visitor down the page. The 3D
-// library is downloaded only after the page is interactive; until then (or if
-// the device can't do WebGL) the lighter CSS head is shown instead.
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+// The full 3D robot. It starts in the hero, then travels down the page with the
+// visitor: at the top of every section (elements marked data-floor) it walks
+// across the gap from one side to the other, and it drops down to the next
+// section as that one scrolls in. Where it stands is worked out from the scroll
+// position alone, so scrolling back up plays the journey in reverse.
+// The 3D library is downloaded only after the page is interactive; until then
+// (or if the device can't do WebGL) the lighter CSS head is shown instead.
 export function Buddy({ className = "" }: { className?: string }) {
   const slot = useRef<HTMLDivElement>(null); // the robot's place in the hero layout
-  const wrap = useRef<HTMLDivElement>(null); // holds the canvas; moves to the corner when docked
+  const wrap = useRef<HTMLDivElement>(null); // holds the canvas; positioned on screen every frame
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  const [docked, setDocked] = useState(false);
   const [say, setSay] = useState("");
-  const [aside, setAside] = useState(false); // stepped out of the way of the contact form
 
   useEffect(() => {
     let stop = () => {};
@@ -160,8 +164,8 @@ export function Buddy({ className = "" }: { className?: string }) {
       const armR = arm(0.74);
       armL.rotation.z = -0.25;
 
-      // Pointer tracking: -1..1 from the robot toward the pointer. Touch screens
-      // have no pointer, so it looks toward the bottom of the screen.
+      // Pointer tracking. Touch screens have no pointer, so it looks toward the
+      // bottom of the screen.
       let px = window.innerWidth / 2;
       let py = window.innerHeight;
       const move = (e: PointerEvent) => {
@@ -170,88 +174,143 @@ export function Buddy({ className = "" }: { className?: string }) {
       };
       window.addEventListener("pointermove", move);
 
+      // Visitors who asked for reduced motion keep the robot standing in the hero
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let waveUntil = calm ? 0 : performance.now() + 3200; // greet on load
-      const greet = () => {
-        if (!calm) waveUntil = performance.now() + 2200;
-      };
-      el.addEventListener("pointerenter", greet);
-      el.addEventListener("pointermove", greet);
+      const home = slot.current!;
+      const main = home.closest("main")!;
+      const floors = calm ? [] : [...document.querySelectorAll<HTMLElement>("[data-floor]")];
 
-      // Corner companion: dock when the hero slot leaves the screen, walk while
-      // the page scrolls, and say a line as each section arrives. Visitors who
-      // asked for reduced motion keep the robot in the hero.
-      let walkUntil = 0;
-      let line = "";
+      let lastW = 0;
+      let lastH = 0;
+      let lastX = 0;
+      let stop_ = -1; // which floor the robot is on (-1 = hero)
       let sayTimer = 0;
-      const onScroll = () => {
-        walkUntil = performance.now() + 220;
-        // Never sit on top of the contact form: step aside while it is under the corner
-        const form = document.querySelector("#contact form")?.getBoundingClientRect();
-        setAside(!!form && form.right > window.innerWidth - 130 && form.top < window.innerHeight && form.bottom > window.innerHeight - 160);
-        let current = "";
-        for (const [id, text] of LINES) {
-          const top = document.getElementById(id)?.getBoundingClientRect().top;
-          if (top !== undefined && top < window.innerHeight * 0.55) current = text;
-        }
-        if (current === line) return;
-        line = current;
-        setSay(current);
-        greet();
-        clearTimeout(sayTimer);
-        sayTimer = window.setTimeout(() => setSay(""), 4500);
-      };
-      const dock = new IntersectionObserver(([entry]) => setDocked(!entry.isIntersecting));
-      if (!calm && slot.current) {
-        dock.observe(slot.current);
-        window.addEventListener("scroll", onScroll, { passive: true });
-      }
-
-      const resize = () => {
-        renderer.setSize(el.clientWidth, el.clientHeight, false);
-        camera.aspect = el.clientWidth / el.clientHeight;
-        camera.updateProjectionMatrix();
-      };
-      const ro = new ResizeObserver(resize);
-      ro.observe(el);
-      resize();
-
-      // Only draw while the robot is on screen
-      let visible = true;
-      const io = new IntersectionObserver(([entry]) => (visible = entry.isIntersecting));
-      io.observe(el);
-
       let ex = 0;
       let ey = 0;
       let wave = 0;
       let walk = 0;
+      let air = 0;
+      let turn = 0;
       let frame = 0;
+
       const tick = (now: number) => {
         frame = requestAnimationFrame(tick);
-        if (!visible) return;
         const t = now / 1000;
+        const vh = window.innerHeight;
 
-        const r = el.getBoundingClientRect();
-        const dx = px - (r.left + r.width / 2);
-        const dy = py - (r.top + r.height * 0.3);
-        const dist = Math.hypot(dx, dy) || 1;
+        // --- Where on screen the robot is, from the scroll position alone ---
+        const h = home.getBoundingClientRect();
+        let x = h.left;
+        let y = h.top;
+        let w = h.width;
+        let ht = h.height;
+        let dropping = 0;
+        let on = -1;
+
+        if (floors.length) {
+          const m = main.getBoundingClientRect();
+          const small = window.innerWidth < 768;
+          const fw = small ? 120 : 200; // robot size once it leaves the hero
+          const fh = fw * 1.25;
+          const left = m.left;
+          const right = m.right - fw;
+          const startRight = h.left + h.width / 2 > window.innerWidth / 2; // leave the hero on the side it stands on
+          const side = (i: number) => ((i % 2 === 0) === startRight ? right : left); // i = how many crossings so far
+          const tops = floors.map((f) => f.getBoundingClientRect().top);
+          const feet = (top: number) => top - fh * 0.93; // canvas top that puts the feet on that line
+
+          // Progress 0..1 of dropping onto floor i, then of walking across it. The first floor
+          // is driven by how far the page has scrolled (on a tall screen it is already in view
+          // at the top of the page); the rest by where the floor is on screen.
+          const sy = window.scrollY;
+          const drop = (i: number) => clamp01(i === 0 ? sy / (vh * 0.2) : (vh * 1.1 - tops[i]) / (vh * 0.18));
+          const cross = (i: number) => clamp01(i === 0 ? (sy - vh * 0.2) / (vh * 0.4) : (vh * 0.92 - tops[i]) / (vh * 0.38));
+
+          // The floor being approached or stood on is the last one that has started
+          for (let i = 0; i < tops.length; i++) if (drop(i) > 0) on = i;
+          if (on >= 0) {
+            // Where it was on the previous stop (it may still be mid-crossing if that section is short)
+            const fromX = on === 0 ? h.left + (h.width - fw) / 2 : mix(side(on - 1), side(on), cross(on - 1));
+            const fromY = on === 0 ? h.top + h.height * 0.93 - fh * 0.93 : feet(tops[on - 1]);
+            const d = drop(on);
+            if (d < 1) {
+              const e = d * d * (3 - 2 * d);
+              x = mix(fromX, side(on), e);
+              y = mix(fromY, feet(tops[on]), e);
+              w = mix(on === 0 ? h.width : fw, fw, e);
+              ht = w * 1.25;
+              dropping = Math.sin(d * Math.PI);
+            } else {
+              x = mix(side(on), side(on + 1), cross(on));
+              y = feet(tops[on]);
+              w = fw;
+              ht = fh;
+            }
+          }
+        }
+
+        if (w !== lastW || ht !== lastH) {
+          el.style.width = `${w}px`;
+          el.style.height = `${ht}px`;
+          renderer.setSize(w, ht, false);
+          camera.aspect = w / ht;
+          camera.updateProjectionMatrix();
+          lastW = w;
+          lastH = ht;
+        }
+        el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+        // Arriving at a new section: say its line and wave
+        if (on !== stop_) {
+          stop_ = on;
+          const line = on >= 0 ? (LINES[floors[on].closest("section")?.id ?? ""] ?? "") : "";
+          setSay(line);
+          clearTimeout(sayTimer);
+          if (line) {
+            waveUntil = now + 2200;
+            sayTimer = window.setTimeout(() => setSay(""), 4500);
+          }
+        }
+
+        const dx = x - lastX;
+        lastX = x;
+        if (y + ht < 0 || y > vh) return; // off screen: nothing to draw
+
+        // --- Pose ---
+        const stepping = !dropping && Math.abs(dx) > 0.15 ? 1 : 0;
+        walk += (stepping - walk) * 0.2;
+        air += (dropping - air) * 0.25;
+        // Step phase comes from distance covered, so the feet match the ground instead of sliding
+        const phase = (x * Math.PI * 5.05) / ht;
+        const stride = Math.sin(phase) * walk;
+
+        const cx = x + w / 2;
+        const ddx = px - cx;
+        const ddy = py - (y + ht * 0.3);
+        const dist = Math.hypot(ddx, ddy) || 1;
         const reach = Math.min(1, dist / 300);
-        ex += ((dx / dist) * reach - ex) * 0.12; // ease toward the target
-        ey += ((dy / dist) * reach - ey) * 0.12;
+        const look = 1 - walk; // look where it is going while walking, at the pointer otherwise
+        ex += ((ddx / dist) * reach * look - ex) * 0.12;
+        ey += ((ddy / dist) * reach * look - ey) * 0.12;
 
-        head.rotation.set(ey * 0.38, ex * 0.6, ex * -0.06);
-        robot.rotation.y = ex * 0.22;
+        if (stepping) turn += (Math.sign(dx) * 1.15 - turn) * 0.2; // turn the body toward the direction of travel
+        else turn += (0 - turn) * 0.12;
+        robot.rotation.y = turn + ex * 0.22;
+        head.rotation.set(ey * 0.38, ex * 0.6 - turn * 0.25, ex * -0.06);
         for (const eye of eyes) eye.scale.y = !calm && t % 4.5 > 4.38 ? 0.1 : 1; // blink
         for (const pupil of pupils) pupil.position.set(ex * 0.045, ey * -0.04, 0.05); // pupils glance at the pointer
 
-        wave += ((now < waveUntil ? 1 : 0) - wave) * 0.1;
-        armR.rotation.z = 0.25 + wave * (1.95 + Math.sin(t * 9) * 0.3);
-        walk += ((now < walkUntil ? 1 : 0) - walk) * 0.15;
-        legs.forEach((leg, i) => (leg.rotation.x = Math.sin(t * 13 + i * Math.PI) * 0.55 * walk)); // alternate steps
+        legs[0].rotation.x = stride * 0.6 - air * 0.5;
+        legs[1].rotation.x = -stride * 0.6 - air * 0.9; // legs tuck while dropping
+        wave += ((now < waveUntil && !stepping ? 1 : 0) - wave) * 0.1;
+        armR.rotation.z = 0.25 + wave * (1.95 + Math.sin(t * 9) * 0.3) + air * 1.6;
+        armR.rotation.x = stride * 0.5 * (1 - wave);
+        armL.rotation.z = -0.25 - air * 1.6; // arms fly up while dropping
+        armL.rotation.x = -stride * 0.5;
+        robot.position.y = Math.abs(Math.sin(phase)) * 0.06 * walk;
         if (!calm) {
-          robot.position.y = Math.sin(t * 1.6) * 0.04 + Math.abs(Math.sin(t * 13)) * 0.05 * walk;
-          armL.rotation.z = -0.25 + Math.sin(t * 1.6) * 0.05;
-          armL.rotation.x = Math.sin(t * 13) * 0.4 * walk;
+          robot.position.y += Math.sin(t * 1.6) * 0.04 * (1 - walk);
           chestGlow.color.setHex(GREEN).multiplyScalar(0.8 + Math.sin(t * 2.4) * 0.2);
         }
         renderer.render(scene, camera);
@@ -261,14 +320,8 @@ export function Buddy({ className = "" }: { className?: string }) {
 
       stop = () => {
         cancelAnimationFrame(frame);
-        window.removeEventListener("pointermove", move);
-        el.removeEventListener("pointerenter", greet);
-        el.removeEventListener("pointermove", greet);
-        window.removeEventListener("scroll", onScroll);
         clearTimeout(sayTimer);
-        dock.disconnect();
-        ro.disconnect();
-        io.disconnect();
+        window.removeEventListener("pointermove", move);
         pmrem.dispose();
         renderer.dispose();
       };
@@ -283,31 +336,16 @@ export function Buddy({ className = "" }: { className?: string }) {
   return (
     <div ref={slot} className={`relative aspect-[4/5] shrink-0 ${className}`}>
       {!ready && <BotFace className="mx-auto mt-[22%] w-[62%]" />}
-      <div
-        ref={wrap}
-        className={
-          docked && ready
-            ? `buddy-dock fixed bottom-3 right-3 z-30 h-[7.5rem] w-24 transition-opacity duration-300 sm:h-36 sm:w-28 ${aside ? "pointer-events-none opacity-0" : ""}`
-            : "absolute inset-0"
-        }
-      >
+      {/* Fixed to the screen and moved by the animation loop; never blocks clicks on the page beneath */}
+      <div ref={wrap} aria-hidden className="pointer-events-none fixed left-0 top-0 z-30">
         <canvas
           ref={canvas}
-          aria-hidden
-          className={`absolute inset-0 size-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
+          className={`block size-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
         />
-        {docked && ready && (
-          <>
-            {say && (
-              <span
-                aria-hidden
-                className="buddy-say absolute bottom-[58%] right-[88%] whitespace-nowrap rounded-2xl rounded-br-sm bg-foreground px-3 py-1.5 text-xs font-semibold text-background shadow-lg"
-              >
-                {say}
-              </span>
-            )}
-            <a href="#contact" aria-label="Contact me" className="absolute inset-0 rounded-3xl" />
-          </>
+        {say && (
+          <span className="buddy-say absolute bottom-[92%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-foreground px-3 py-1.5 text-xs font-semibold text-background shadow-lg">
+            {say}
+          </span>
         )}
       </div>
     </div>
