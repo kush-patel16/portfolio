@@ -39,6 +39,7 @@ export type Project = {
   kind: string;
   summary: string;
   points: string[];
+  steps: string[]; // "How it works", shown in its own section
   tags: string[];
   color: string;
   image: StaticImageData;
@@ -56,6 +57,11 @@ export const projects: Project[] = [
       "Chat Transfer: move a whole conversation from one AI to another as a Markdown file",
       "Claude Code bridge: continue a terminal session in any web AI with one slash command",
     ],
+    steps: [
+      "Install the extension in Chrome. No account or setup.",
+      "Type a prompt on ChatGPT, Claude or Gemini and watch the token count and context meter update live.",
+      "Running out of room? Export the whole chat and carry on in another AI.",
+    ],
     tags: ["JavaScript", "Chrome Extension", "AI"],
     color: "#30d158",
     image: tokenPilot,
@@ -68,13 +74,18 @@ export const projects: Project[] = [
   {
     title: "IPO Lens",
     kind: "Web app",
-    summary: "A live tracker for Indian IPOs, without the grey-market noise.",
+    summary: "A live tracker for Indian Mainboard and SME IPOs, without the grey-market noise.",
     points: [
-      "Live data from public NSE/BSE exchange filings and RHP documents",
-      "No GMP numbers: only what the official sources say",
-      "Built for learning, with clear not-investment-advice labelling",
+      "Open, upcoming and closed IPOs with a demand score and category-wise subscription, live from NSE and BSE",
+      "Allotment odds calculator, lot table and a calendar of open, close, allotment and listing dates",
+      "Push alerts when an IPO opens, closes or allots, plus a track record of how this year's IPOs have traded",
     ],
-    tags: ["Next.js", "Live data", "Finance"],
+    steps: [
+      "Open the site, or install it on your phone like an app.",
+      "Pick an IPO to see its demand score, who is subscribing, and your odds of allotment.",
+      "Turn on alerts and get a reminder when it opens, closes and allots.",
+    ],
+    tags: ["Next.js", "Live data", "Installable app", "Push alerts"],
     color: "#f9bd4e",
     image: ipoLens,
     overlay: ipoLensMobile,
@@ -89,10 +100,43 @@ export const projects: Project[] = [
       "One click to talk to a person, with a live inbox for the support team",
       "Dashboard across multiple stores: answer rate, unanswered questions, feedback and ratings",
     ],
+    steps: [
+      "The chat widget sits on the store, ready for shoppers at any hour.",
+      "The bot answers from the store's own FAQs, products and orders.",
+      "When it can't help, one click brings in a person, and the team replies from a shared inbox.",
+    ],
     tags: ["AI", "E-commerce", "Live chat", "Analytics"],
     color: "#f46b5d",
     image: botDashboard,
     overlay: botChat,
     links: [],
+  },
+];
+
+// Smaller projects, shown as a "More on GitHub" grid
+export const moreRepos = [
+  {
+    name: "next-node-codex",
+    about: "Full-stack starter: a Next.js front end talking to a Node.js API.",
+    lang: "TypeScript",
+    href: "https://github.com/kush-patel16/next-node-codex",
+  },
+  {
+    name: "NutriScan",
+    about: "Python app that looks up nutrition facts for everyday foods.",
+    lang: "Python",
+    href: "https://github.com/kush-patel16/NutriScan",
+  },
+  {
+    name: "BMI & Calorie App",
+    about: "Python app that works out your BMI and daily calorie needs.",
+    lang: "Python",
+    href: "https://github.com/kush-patel16/bmi-calorie-app",
+  },
+  {
+    name: "Weather App",
+    about: "Look up the current weather for any city, in plain JavaScript.",
+    lang: "JavaScript",
+    href: "https://github.com/kush-patel16/weather-app",
   },
 ];

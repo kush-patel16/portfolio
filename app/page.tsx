@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { BotFace } from "./bot-face";
 import { ContactForm } from "./contact-form";
-import { projects, site } from "./site";
+import { moreRepos, projects, site } from "./site";
 import { SmoothScroll } from "./smooth-scroll";
 
 const nav = [
@@ -205,6 +205,52 @@ export default function Home() {
               </article>
             ))}
           </div>
+        </section>
+
+        <section id="how" className="reveal scroll-mt-24 py-16">
+          <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">How they work</h2>
+          <div className="grid gap-6 md:grid-cols-3">
+            {projects.map((p) => (
+              <article key={p.title} className="rounded-3xl bg-card p-8">
+                <h3 className="flex items-center gap-3 text-xl font-medium">
+                  <span className="size-3 rounded-full" style={{ background: p.color }} aria-hidden />
+                  {p.title}
+                </h3>
+                <ol className="mt-6 grid gap-5">
+                  {p.steps.map((step, i) => (
+                    <li key={step} className="flex gap-4 text-muted">
+                      <span className="font-mono text-sm" style={{ color: p.color }} aria-hidden>
+                        0{i + 1}
+                      </span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="reveal py-16">
+          <h2 className="mb-8 font-mono text-xs uppercase tracking-widest text-muted">More on GitHub</h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {moreRepos.map((r) => (
+              <li key={r.href}>
+                <a
+                  href={r.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex h-full flex-col rounded-3xl border border-line p-6 transition hover:-translate-y-1 hover:border-accent"
+                >
+                  <span className="flex justify-between gap-2 font-medium">
+                    {r.name} <span aria-hidden>↗</span>
+                  </span>
+                  <span className="mt-3 text-sm text-muted">{r.about}</span>
+                  <span className="mt-auto pt-6 font-mono text-xs text-muted">{r.lang}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section
