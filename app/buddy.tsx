@@ -40,12 +40,13 @@ export function Buddy({ className = "" }: { className?: string }) {
       const scene = new THREE.Scene();
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // gives the metal something to reflect
+      scene.environmentIntensity = 0.55; // a soft sheen, not a mirror
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
       camera.position.set(0, 2.15, 8.8);
       camera.lookAt(0, 2.0, 0);
 
       scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 0.7));
-      const key = new THREE.DirectionalLight(0xffffff, 3.2);
+      const key = new THREE.DirectionalLight(0xffffff, 2.6);
       key.position.set(3, 6, 5);
       key.castShadow = true;
       key.shadow.mapSize.set(1024, 1024);
@@ -56,13 +57,13 @@ export function Buddy({ className = "" }: { className?: string }) {
       rim.position.set(-3, 2, -3);
       scene.add(rim);
 
-      const shell = new THREE.MeshStandardMaterial({ color: 0x2c2f34, metalness: 0.55, roughness: 0.32 });
+      const shell = new THREE.MeshStandardMaterial({ color: 0x2c2f34, metalness: 0.3, roughness: 0.58 });
       const joint = new THREE.MeshStandardMaterial({ color: 0x1d1f22, metalness: 0.6, roughness: 0.45 });
       const glass = new THREE.MeshStandardMaterial({ color: 0x050706, metalness: 0.9, roughness: 0.08 });
       // Unlit and outside tone mapping, so the green stays the exact site green instead of washing out
       const glow = new THREE.MeshBasicMaterial({ color: GREEN, toneMapped: false });
       const chestGlow = glow.clone(); // separate so only the chest pulses
-      const blush = new THREE.MeshStandardMaterial({ color: 0xf46b5d, emissive: 0xf46b5d, emissiveIntensity: 0.25, transparent: true, opacity: 0.7 });
+      const blush = new THREE.MeshStandardMaterial({ color: 0xf46b5d, emissive: 0xf46b5d, emissiveIntensity: 0.25, roughness: 0.9 });
 
       const add = (parent: import("three").Object3D, geo: import("three").BufferGeometry, mat: import("three").Material, x = 0, y = 0, z = 0) => {
         const m = new THREE.Mesh(geo, mat);
@@ -86,12 +87,35 @@ export function Buddy({ className = "" }: { className?: string }) {
       robot.add(head);
       add(head, new RoundedBoxGeometry(1.7, 1.45, 1.35, 8, 0.5), shell);
       add(head, new RoundedBoxGeometry(1.28, 0.68, 0.3, 8, 0.15), glass, 0, 0.08, 0.56);
-      const eyes = [-0.26, 0.26].map((x) => add(head, new THREE.CapsuleGeometry(0.1, 0.2, 8, 16), glow, x, 0.08, 0.7));
+      // Eyes: a green iris with a dark pupil and two white catchlights, like light on a real eye
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0a3d1c, toneMapped: false });
+      const shine = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+      const pupils: import("three").Object3D[] = [];
+      const eyes = [-0.27, 0.27].map((x) => {
+        const eye = new THREE.Group();
+        eye.position.set(x, 0.08, 0.7);
+        head.add(eye);
+        add(eye, new THREE.CapsuleGeometry(0.13, 0.12, 8, 24), glow).scale.z = 0.35;
+        const pupil = new THREE.Group(); // pupil and catchlights move together
+        pupil.position.z = 0.05;
+        eye.add(pupil);
+        add(pupil, new THREE.CircleGeometry(0.062, 24), pupilMat).castShadow = false;
+        add(pupil, new THREE.CircleGeometry(0.03, 16), shine, 0.035, 0.05, 0.002).castShadow = false;
+        add(pupil, new THREE.CircleGeometry(0.014, 12), shine, -0.03, -0.045, 0.002).castShadow = false;
+        pupils.push(pupil);
+        return eye;
+      });
       for (const x of [-0.9, 0.9]) add(head, new THREE.CylinderGeometry(0.2, 0.2, 0.14, 24), joint, x).rotation.z = Math.PI / 2;
       add(head, new THREE.CylinderGeometry(0.03, 0.03, 0.4, 12), joint, 0, 0.9);
       add(head, new THREE.SphereGeometry(0.1, 24, 24), glow, 0, 1.15);
-      add(head, new THREE.TorusGeometry(0.11, 0.022, 8, 24, Math.PI), joint, 0, -0.42, 0.69).rotation.z = Math.PI; // smile
-      for (const x of [-0.56, 0.56]) add(head, new THREE.CircleGeometry(0.075, 24), blush, x, -0.4, 0.68).castShadow = false;
+      add(head, new THREE.TorusGeometry(0.11, 0.022, 8, 24, Math.PI), joint, 0, -0.42, 0.635).rotation.z = Math.PI; // smile
+      // Cheeks are flattened spheres sunk into the head's curved surface, so they stay stuck on as it turns
+      for (const x of [-0.52, 0.52]) {
+        const cheek = add(head, new THREE.SphereGeometry(0.085, 24, 16), blush, x, -0.38, 0.605);
+        cheek.scale.z = 0.3;
+        cheek.rotation.y = x * 0.7;
+        cheek.castShadow = false;
+      }
 
       // Body
       add(robot, new THREE.CylinderGeometry(0.2, 0.24, 0.2, 24), joint, 0, 1.95);
@@ -168,6 +192,7 @@ export function Buddy({ className = "" }: { className?: string }) {
         head.rotation.set(ey * 0.38, ex * 0.6, ex * -0.06);
         robot.rotation.y = ex * 0.22;
         for (const eye of eyes) eye.scale.y = !calm && t % 4.5 > 4.38 ? 0.1 : 1; // blink
+        for (const pupil of pupils) pupil.position.set(ex * 0.045, ey * -0.04, 0.05); // pupils glance at the pointer
 
         wave += ((now < waveUntil ? 1 : 0) - wave) * 0.1;
         armR.rotation.z = 0.25 + wave * (1.95 + Math.sin(t * 9) * 0.3);
