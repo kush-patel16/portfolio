@@ -201,6 +201,56 @@ body {
   transform-origin: bottom left;
 }
 
+/* Teleport (screens with no room for stairs). --v runs 0 → 1 as the robot beams in:
+   one mask reveals it from the feet up, the other cuts it into scan lines that
+   thicken until it is solid. */
+.buddy-tp {
+  -webkit-mask-image:
+    linear-gradient(to top, #000 calc(var(--v) * 140% - 40%), transparent calc(var(--v) * 140%)),
+    repeating-linear-gradient(to bottom, #000 0 calc(1px + var(--v) * 5px), transparent 0 6px);
+  mask-image:
+    linear-gradient(to top, #000 calc(var(--v) * 140% - 40%), transparent calc(var(--v) * 140%)),
+    repeating-linear-gradient(to bottom, #000 0 calc(1px + var(--v) * 5px), transparent 0 6px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+/* The beam: ::before is the column of light, ::after the ring spreading on the ground */
+.buddy-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 9;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.buddy-beam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 45% 45% 10px 10px;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-accent) 65%, transparent),
+    color-mix(in srgb, var(--color-accent) 22%, transparent) 55%,
+    transparent
+  );
+  filter: blur(7px);
+}
+.buddy-beam::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  /* never wider than the robot itself, so it cannot poke past the edge of the screen */
+  width: 130%;
+  aspect-ratio: 4.5;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 14px var(--color-accent);
+  transform: translate(-50%, 45%) scale(calc(0.25 + var(--v, 0) * 0.6));
+}
+
 /* Speech bubble above the walking robot */
 @keyframes pop-in {
   from {

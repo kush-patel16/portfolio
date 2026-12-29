@@ -22,7 +22,8 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // The full 3D robot. It starts in the hero, then travels down the page with the
 // visitor: at the top of every section (elements marked data-floor) it walks
 // across the gap from one side to the other, then goes down a staircase beside
-// the content to the next section. Where it stands is worked out from the scroll
+// the content to the next section. Where there is no margin for stairs (phones,
+// tablets, small laptops) it teleports between sections instead. Where it stands is worked out from the scroll
 // position alone, so scrolling back up plays the journey in reverse.
 // The 3D library is downloaded only after the page is interactive; until then
 // (or if the device can't do WebGL) a still picture of the same robot is shown.
@@ -194,6 +195,12 @@ export function Buddy({ className = "" }: { className?: string }) {
           })
         : [];
       const treadOn = new Array<boolean>(STEPS).fill(false);
+      // The column of light for the teleport used where there is no room for stairs
+      const beam = floors.length ? document.createElement("div") : null;
+      if (beam) {
+        beam.className = "buddy-beam";
+        home.appendChild(beam);
+      }
 
       const smooth = (n: number) => n * n * (3 - 2 * n);
       let lastW = 0;
@@ -219,8 +226,7 @@ export function Buddy({ className = "" }: { className?: string }) {
       let headingAcc = 0; // scroll travelled in one direction, so a stray pixel cannot flip the heading
       let facing = 0; // the turn it is easing toward
       let movedAt = 0; // when it last walked or stepped
-      let fadeFrom = -1e9; // when it last appeared somewhere new (small screens)
-      let lastOp = 1;
+      let lastSeen = 1; // how materialised it was last frame (teleport, small screens)
 
       const tick = (now: number) => {
         frame = requestAnimationFrame(tick);
@@ -248,6 +254,7 @@ export function Buddy({ className = "" }: { className?: string }) {
           if (Math.abs(headingAcc) > 6) heading = Math.sign(headingAcc);
         }
         let roomy = true; // is there page margin for the staircase to run beside the content?
+        let seen = 1; // 0 = beamed away, 1 = fully here
         let shown: { k: number; a: number; gap: number; n: number; xAt: (f: number) => number; zig: (j: number) => number } | null = null;
         let fw = 0;
 
@@ -307,11 +314,23 @@ export function Buddy({ className = "" }: { className?: string }) {
             if (roomy) shown = stairsFrom(on - 1);
             pos = shown ? shown.n : 0;
           } else if (!roomy) {
-            // No room for stairs: wait where it is (the hero, or the end of the last floor crossed)
-            if (on >= 0) {
+            // No room for stairs, so it teleports. Both halves follow the scroll, so
+            // scrolling back up plays them in reverse.
+            const arriving = on + 1 < tops.length ? clamp01((start(on + 1) + 110 - tops[on + 1]) / 110) : 0;
+            if (arriving > 0) {
+              // beaming in at the start of the next section as it comes up the screen
+              feet = tops[on + 1];
+              cx = fromC(on + 1);
+              w = fw;
+              seen = arriving;
+            } else if (on < 0) {
+              seen = 1 - clamp01(sy / 120); // beams out of the hero as the page starts to move
+            } else {
+              // beaming out where it finished the last crossing (the final section keeps it)
               feet = tops[on];
               cx = toC(on);
               w = fw;
+              if (on + 1 < tops.length) seen = 1 - clamp01((start(on) - span - tops[on]) / 90);
             }
           } else if (on + 1 < tops.length) {
             // Going down the stairs to the next floor. The target line moves down the screen
@@ -345,13 +364,7 @@ export function Buddy({ className = "" }: { className?: string }) {
           }
         }
 
-        // On small screens it reappears at each section instead of taking stairs: fade it in
-        if (!roomy && on !== stop_) fadeFrom = now;
-        const fade = clamp01((now - fadeFrom) / 350);
-        if (fade !== lastOp) {
-          el.style.opacity = String(fade);
-          lastOp = fade;
-        }
+        if (seen === 0) cxs = cx; // while beamed away it moves to the next spot unseen
 
         // Smooth out the two things that would otherwise snap: sideways position, and the
         // small height difference when it changes footing (stair ↔ floor). Height on a floor
@@ -428,7 +441,24 @@ export function Buddy({ className = "" }: { className?: string }) {
 
         const dx = cx - lastCx;
         lastCx = cx;
-        if (y + ht < 0 || y > vh) return; // off screen: nothing to draw
+        // Teleport look: the body is revealed from the feet up through thinning scan lines
+        // (the --v mask in the stylesheet), flickers like a hologram, and stands in a beam.
+        if (seen !== lastSeen || seen < 1) {
+          el.style.setProperty("--v", String(seen));
+          el.classList.toggle("buddy-tp", seen < 1);
+          el.style.visibility = seen === 0 ? "hidden" : "visible";
+          el.style.filter = seen < 1 ? `brightness(${1 + (1 - seen) * (1.2 + Math.sin(t * 38) * 0.5)})` : "";
+          if (beam) {
+            const bw = w * 0.9;
+            beam.style.width = `${bw}px`;
+            beam.style.height = `${ht * 1.25}px`;
+            beam.style.transform = `translate3d(${cx - bw / 2 - h.left}px, ${feet - ht * 1.25 - h.top}px, 0)`;
+            beam.style.opacity = String(Math.sin(seen * Math.PI)); // brightest mid-teleport
+            beam.style.setProperty("--v", String(seen));
+          }
+          lastSeen = seen;
+        }
+        if (y + ht < 0 || y > vh || seen === 0) return; // off screen or beamed away: nothing to draw
 
         // --- Pose ---
         const striding = !hop && Math.abs(dx) > 0.15 ? 1 : 0;
@@ -488,6 +518,7 @@ export function Buddy({ className = "" }: { className?: string }) {
         cancelAnimationFrame(frame);
         clearTimeout(sayTimer);
         for (const tr of treads) tr.remove();
+        beam?.remove();
         window.removeEventListener("pointermove", move);
         pmrem.dispose();
         renderer.dispose();
