@@ -209,7 +209,10 @@ export function Buddy({ className = "" }: { className?: string }) {
       const coatSleeves = [armL, armR].map((pivot) => add(pivot, new THREE.CapsuleGeometry(0.195, 0.44, 8, 16), slicker, 0, -0.36));
       // The hood wraps the top, sides and back of the head and stops short of the face
       const hood = add(head, new RoundedBoxGeometry(2.02, 1.62, 1.32, 8, 0.55), slicker, 0, 0.06, -0.12);
-      let outfit: string | undefined;
+      // Starts as a value no season has, so the very first frame hides every outfit that
+      // does not belong (they are all built visible). Without it, "no season" matched the
+      // starting value and nothing was hidden.
+      let outfit: string | undefined = "unset";
 
       // Pointer tracking. Touch screens have no pointer, so it looks toward the
       // bottom of the screen.

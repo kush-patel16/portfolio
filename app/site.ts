@@ -37,6 +37,7 @@ export const site = {
 };
 
 export type Project = {
+  slug: string; // its page lives at /tools/<slug>
   title: string;
   kind: string;
   summary: string;
@@ -51,6 +52,7 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    slug: "tokenpilot",
     title: "TokenPilot",
     kind: "Chrome extension",
     summary: "Know your token count before you hit send.",
@@ -74,17 +76,18 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: "ipo-lens",
     title: "IPO Lens",
     kind: "Web app",
-    summary: "A live tracker for Indian Mainboard and SME IPOs, without the grey-market noise.",
+    summary: "Every Indian Mainboard and SME IPO, in real numbers.",
     points: [
-      "Open, upcoming and closed IPOs with a demand score and category-wise subscription, live from NSE and BSE",
-      "Allotment odds calculator, lot table and a calendar of open, close, allotment and listing dates",
-      "Push alerts when an IPO opens, closes or allots, plus a track record of how this year's IPOs have traded",
+      "Live subscription, a 0–100 demand score and a plain-language summary for every IPO, from NSE and BSE",
+      "Allotment odds calculator, fair-price check against similar companies, and a calendar of every key date",
+      "Push alerts, plus a track record of how the year's IPOs trade against their issue price",
     ],
     steps: [
       "Open the site, or install it on your phone like an app.",
-      "Pick an IPO to see its demand score, who is subscribing, and your odds of allotment.",
+      "Pick an IPO to see its demand score, who is subscribing, whether the price is fair, and your odds of allotment.",
       "Turn on alerts and get a reminder when it opens, closes and allots.",
     ],
     tags: ["Next.js", "Live data", "Installable app", "Push alerts"],
@@ -94,6 +97,7 @@ export const projects: Project[] = [
     links: [{ label: "Live site", href: "https://ipo-lens-alpha.vercel.app/" }],
   },
   {
+    slug: "ai-support-bot",
     title: "AI Support Bot",
     kind: "AI chatbot + dashboard",
     summary: "A store chatbot that answers shoppers and hands over to a person when it should.",

@@ -1,10 +1,9 @@
 import Image from "next/image";
+import Link from "next/link";
 import { MiniBot } from "./bot-face";
 import { Buddy } from "./buddy";
 import { ContactForm } from "./contact-form";
 import { automation, moreRepos, projects, site } from "./site";
-import { Season } from "./season";
-import { SmoothScroll } from "./smooth-scroll";
 import { WorkflowDemo } from "./workflow-demo";
 
 const nav = [
@@ -43,8 +42,6 @@ function External({
 export default function Home() {
   return (
     <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-      <SmoothScroll />
-      <Season />
       {/* Floating pill header: stays on screen. Near-solid rather than blurred, because a live blur is redrawn on every scroll frame */}
       <header className="rise sticky top-4 z-20 mt-4 flex items-center justify-between rounded-full border border-line bg-background/90 py-2 pl-2 pr-2">
         <a href="#top" className="flex items-center gap-3">
@@ -175,18 +172,22 @@ export default function Home() {
                       </li>
                     ))}
                   </ul>
-                  {p.links.length > 0 && (
-                    <div className="mt-8 flex gap-6 font-medium">
-                      {p.links.map((l) => (
-                        <External key={l.href} href={l.href}>
-                          {l.label}
-                        </External>
-                      ))}
-                    </div>
-                  )}
+                  <div className="mt-8 flex flex-wrap gap-6 font-medium">
+                    <Link href={`/tools/${p.slug}`} className="transition hover:text-accent">
+                      Full details <span aria-hidden>→</span>
+                    </Link>
+                    {p.links.map((l) => (
+                      <External key={l.href} href={l.href}>
+                        {l.label}
+                      </External>
+                    ))}
+                  </div>
                 </div>
-                <div
-                  className="relative min-h-64 overflow-hidden pl-8 pt-8 sm:pl-10 sm:pt-10"
+                {/* The whole picture is a link to the tool's own page */}
+                <Link
+                  href={`/tools/${p.slug}`}
+                  aria-label={`${p.title}: full details`}
+                  className="relative block min-h-64 overflow-hidden pl-8 pt-8 sm:pl-10 sm:pt-10"
                   style={{ background: p.color }}
                 >
                   <Image
@@ -205,7 +206,7 @@ export default function Home() {
                       className="overlay-shot absolute bottom-4 right-4 h-[85%] w-auto rounded-2xl"
                     />
                   )}
-                </div>
+                </Link>
               </article>
             ))}
           </div>
