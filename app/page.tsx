@@ -3,6 +3,7 @@ import { MiniBot } from "./bot-face";
 import { Buddy } from "./buddy";
 import { ContactForm } from "./contact-form";
 import { automation, moreRepos, projects, site } from "./site";
+import { Season } from "./season";
 import { SmoothScroll } from "./smooth-scroll";
 import { WorkflowDemo } from "./workflow-demo";
 
@@ -43,6 +44,7 @@ export default function Home() {
   return (
     <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
       <SmoothScroll />
+      <Season />
       {/* Floating pill header: stays on screen. Near-solid rather than blurred, because a live blur is redrawn on every scroll frame */}
       <header className="rise sticky top-4 z-20 mt-4 flex items-center justify-between rounded-full border border-line bg-background/90 py-2 pl-2 pr-2">
         <a href="#top" className="flex items-center gap-3">

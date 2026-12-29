@@ -167,6 +167,50 @@ export function Buddy({ className = "" }: { className?: string }) {
       const armR = arm(0.74);
       armL.rotation.z = -0.25;
 
+      // --- Seasonal outfit, switched by <html data-season> (set in season.tsx) ---
+      // Winter: a knitted sweater with collar, cuffs and a chest patch
+      const knit = new THREE.MeshStandardMaterial({ color: 0xb3342d, roughness: 1 });
+      const cream = new THREE.MeshStandardMaterial({ color: 0xf1e6d0, roughness: 1 });
+      const sweater = new THREE.Group();
+      robot.add(sweater);
+      add(sweater, new RoundedBoxGeometry(1.29, 0.9, 1.04, 8, 0.42), knit, 0, 1.4);
+      add(sweater, new THREE.TorusGeometry(0.27, 0.09, 12, 28), cream, 0, 1.9).rotation.x = Math.PI / 2;
+      add(sweater, new THREE.TorusGeometry(0.5, 0.07, 12, 40), cream, 0, 0.98).scale.set(1.14, 0.95, 1); // hem
+      sweater.children[2].rotation.x = Math.PI / 2;
+      add(sweater, new THREE.CircleGeometry(0.2, 32), cream, 0, 1.45, 0.525).castShadow = false;
+      const sleeves = [armL, armR].map((pivot) => {
+        const sleeve = new THREE.Group();
+        pivot.add(sleeve);
+        add(sleeve, new THREE.CapsuleGeometry(0.19, 0.4, 8, 16), knit, 0, -0.34);
+        add(sleeve, new THREE.TorusGeometry(0.17, 0.06, 10, 24), cream, 0, -0.66).rotation.x = Math.PI / 2; // cuff
+        return sleeve;
+      });
+
+      // Summer: beads of sweat that run down the sides of the head
+      const water = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.9 });
+      const sweat = [
+        { x: -0.74, from: 0.5, to: -0.4, at: 0 },
+        { x: 0.74, from: 0.42, to: -0.45, at: 0.45 },
+        { x: -0.46, from: -0.3, to: -0.62, at: 0.7 },
+      ].map((d) => {
+        const bead = add(head, new THREE.SphereGeometry(0.07, 14, 14), water, d.x);
+        bead.castShadow = false;
+        return { ...d, bead };
+      });
+
+      // Monsoon: a yellow raincoat with a hood. Every piece is fixed to the part it covers
+      // (body, arms, head), so it stays put however the robot turns or walks.
+      const slicker = new THREE.MeshStandardMaterial({ color: 0xf5c518, roughness: 0.28, metalness: 0.05 });
+      const raincoat = new THREE.Group();
+      robot.add(raincoat);
+      add(raincoat, new RoundedBoxGeometry(1.31, 1.16, 1.06, 8, 0.42), slicker, 0, 1.33);
+      add(raincoat, new THREE.TorusGeometry(0.29, 0.1, 12, 28), slicker, 0, 1.92).rotation.x = Math.PI / 2; // collar
+      for (const y of [1.62, 1.32, 1.02]) add(raincoat, new THREE.SphereGeometry(0.055, 12, 12), joint, 0, y, 0.535).castShadow = false; // buttons
+      const coatSleeves = [armL, armR].map((pivot) => add(pivot, new THREE.CapsuleGeometry(0.195, 0.44, 8, 16), slicker, 0, -0.36));
+      // The hood wraps the top, sides and back of the head and stops short of the face
+      const hood = add(head, new RoundedBoxGeometry(2.02, 1.62, 1.32, 8, 0.55), slicker, 0, 0.06, -0.12);
+      let outfit: string | undefined;
+
       // Pointer tracking. Touch screens have no pointer, so it looks toward the
       // bottom of the screen.
       let px = window.innerWidth / 2;
@@ -385,20 +429,25 @@ export function Buddy({ className = "" }: { className?: string }) {
         const x = cx - w / 2;
         const y = feet - ht * 0.93; // canvas top that puts the feet on that line
 
+        // The drawing area is larger than the robot's own box (extra at the sides and top),
+        // so nothing it wears or waves is cut off at the edge. The robot
+        // itself stays the same size and in the same place.
+        const padX = w * 0.4;
+        const padTop = ht * 0.18;
         if (w !== lastW) {
-          el.style.width = `${w}px`;
-          el.style.height = `${ht}px`;
-          renderer.setSize(w, ht, false);
+          el.style.width = `${w + padX * 2}px`;
+          el.style.height = `${ht + padTop}px`;
+          renderer.setSize(w + padX * 2, ht + padTop, false);
           camera.aspect = w / ht;
-          camera.updateProjectionMatrix();
+          camera.setViewOffset(w, ht, -padX, -padTop, w + padX * 2, ht + padTop);
           lastW = w;
         }
-        el.style.transform = `translate3d(${x - h.left}px, ${y - h.top}px, 0)`;
+        el.style.transform = `translate3d(${x - padX - h.left}px, ${y - padTop - h.top}px, 0)`;
         // Keep the speech bubble centred over the robot, but never off the side of the screen
         if (bubble.current) {
           const bw = bubble.current.offsetWidth;
           const left = Math.min(Math.max(cx - bw / 2, 8), document.documentElement.clientWidth - 8 - bw);
-          bubble.current.style.left = `${left - x}px`;
+          bubble.current.style.left = `${left - (x - padX)}px`;
         }
 
         // Treads fade in near the robot and out as it walks away from the staircase
@@ -505,6 +554,27 @@ export function Buddy({ className = "" }: { className?: string }) {
         armL.rotation.z = -0.25 - hop * 0.3; // arms lift a little for balance
         armL.rotation.x = -stride * 0.5 + hop * (lead ? 0.4 : -0.4);
         robot.position.y = Math.abs(Math.sin(phase)) * 0.06 * walk + hop * 0.16;
+        // Dress for the season
+        const season = document.documentElement.dataset.season;
+        if (season !== outfit) {
+          outfit = season;
+          sweater.visible = season === "winter";
+          for (const sleeve of sleeves) sleeve.visible = season === "winter";
+          for (const d of sweat) d.bead.visible = season === "summer";
+          raincoat.visible = hood.visible = season === "monsoon";
+          for (const sleeve of coatSleeves) sleeve.visible = season === "monsoon";
+        }
+        if (season === "summer") {
+          for (const d of sweat) {
+            const run = (t * 0.32 + d.at) % 1; // 0 → 1 as the bead slides down, then it starts again
+            const y = d.from + (d.to - d.from) * run * run;
+            // keep the bead on the head's rounded surface
+            const z = 0.175 + Math.sqrt(Math.max(0.01, 0.25 - (Math.abs(d.x) - 0.35) ** 2 - Math.max(0, Math.abs(y) - 0.225) ** 2));
+            d.bead.position.set(d.x, y, z + 0.02);
+            const grow = Math.min(1, run * 5) * (run > 0.85 ? (1 - run) / 0.15 : 1); // swell at the top, thin out at the end
+            d.bead.scale.set(0.8 * grow, 1.3 * grow, 0.8 * grow);
+          }
+        }
         if (!calm) {
           robot.position.y += Math.sin(t * 1.6) * 0.04 * (1 - walk) * (1 - hop);
           chestGlow.color.setHex(GREEN).multiplyScalar(0.8 + Math.sin(t * 2.4) * 0.2);
@@ -549,7 +619,7 @@ export function Buddy({ className = "" }: { className?: string }) {
           className={`block size-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
         />
         {say && (
-          <span ref={bubble} className="buddy-say absolute bottom-[92%] whitespace-nowrap rounded-2xl bg-foreground px-3 py-1.5 text-xs font-semibold text-background shadow-lg">
+          <span ref={bubble} className="buddy-say absolute bottom-[79%] whitespace-nowrap rounded-2xl bg-foreground px-3 py-1.5 text-xs font-semibold text-background shadow-lg">
             {say}
           </span>
         )}

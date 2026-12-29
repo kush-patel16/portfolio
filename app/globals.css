@@ -11,6 +11,11 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Nothing may scroll the page sideways (the robot's drawing area is wider than the robot) */
+html {
+  overflow-x: clip;
+}
+
 body {
   overflow-x: clip;
   background: var(--color-background);
@@ -455,6 +460,134 @@ body {
     padding: 0.3rem 0.7rem;
     font-size: 12px;
   }
+}
+
+/* ---------- Seasons (season.tsx sets <html data-season>) ---------- */
+/* Each layer sits over the page but lets every click through, and fades in once
+   a season is known, so a refresh never flashes. --o is the layer's strength. */
+.season-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s;
+}
+html[data-season] .season-layer {
+  opacity: var(--o, 1);
+}
+.season-canvas {
+  z-index: 40;
+  width: 100%;
+  height: 100%;
+}
+/* The wash re-lights the whole page. It must stay a direct layer over the page:
+   soft-light only blends with what is behind it in the same stack. */
+.season-wash {
+  z-index: 39;
+  mix-blend-mode: soft-light;
+}
+
+/* The small on/off button for the effects, bottom-right, above every season layer */
+.season-toggle {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-background) 85%, transparent);
+  color: var(--color-accent);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+.season-toggle:hover {
+  border-color: var(--color-accent);
+  transform: scale(1.08);
+}
+.season-toggle[aria-pressed="false"] {
+  color: var(--color-muted);
+}
+.season-toggle svg {
+  width: 1.25rem;
+}
+
+/* Summer: golden light and a sun in the corner */
+html[data-season="summer"] .season-wash {
+  --o: 0.32; /* a warm cast, not a repaint: the site keeps its own colours */
+  background: linear-gradient(160deg, #ffe08a, #ffb84d);
+}
+.season-sun {
+  display: none;
+  inset: 5.75rem max(3vw, 1rem) auto auto;
+  width: clamp(72px, 10vw, 150px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #fffbd6, #ffd84a 45%, #ffa51a);
+  box-shadow:
+    0 0 40px 10px rgb(255 200 60 / 0.55),
+    0 0 130px 55px rgb(255 170 40 / 0.26);
+}
+html[data-season="summer"] .season-sun {
+  display: block;
+}
+@keyframes sun-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+/* rays: a ring of wedges around the disc, turning slowly */
+.season-sun::before {
+  content: "";
+  position: absolute;
+  inset: -62%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 214 90 / 0.6) 0 5deg, transparent 5deg 22.5deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 42%, #000 44%, transparent 68%);
+  mask-image: radial-gradient(circle, transparent 42%, #000 44%, transparent 68%);
+  animation: sun-turn 50s linear infinite;
+}
+
+/* Winter: icy light and frosted corners */
+html[data-season="winter"] .season-wash {
+  --o: 0.36;
+  background: linear-gradient(180deg, #bfe0ff, #7fb4ee);
+}
+html[data-season="winter"] .season-sky {
+  background:
+    radial-gradient(42% 46% at 0% 0%, rgb(235 246 255 / 0.15), transparent 70%),
+    radial-gradient(40% 44% at 100% 0%, rgb(235 246 255 / 0.12), transparent 70%),
+    linear-gradient(rgb(150 200 255 / 0.03), rgb(150 200 255 / 0.03));
+}
+
+/* Monsoon: storm light, cloud drifting across the top, mist at the bottom */
+html[data-season="monsoon"] .season-wash {
+  --o: 0.85;
+  background: linear-gradient(180deg, #5b7596, #2b3d55);
+}
+@keyframes cloud-drift {
+  to {
+    background-position:
+      200% 0,
+      -200% 0,
+      0 0,
+      0 0;
+  }
+}
+html[data-season="monsoon"] .season-sky {
+  background:
+    radial-gradient(40% 32% at 30% -6%, rgb(165 185 212 / 0.5), transparent 70%) 0 0 / 200% 100%,
+    radial-gradient(36% 30% at 70% -8%, rgb(150 172 202 / 0.5), transparent 70%) 0 0 / 200% 100%,
+    linear-gradient(rgb(40 56 80 / 0.5), transparent 46%),
+    linear-gradient(transparent 62%, rgb(170 195 225 / 0.14));
+  animation: cloud-drift 90s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
