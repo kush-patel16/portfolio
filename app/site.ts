@@ -83,14 +83,14 @@ export const projects: Project[] = [
     points: [
       "Live subscription, a 0–100 demand score and a plain-language summary for every IPO, from NSE and BSE",
       "Allotment odds calculator, fair-price check against similar companies, and a calendar of every key date",
-      "Push alerts, plus a track record of how the year's IPOs trade against their issue price",
+      "One-tap allotment checks, a watchlist and alerts, in English or Gujarati, plus a track record of the year's IPOs",
     ],
     steps: [
-      "Open the site, or install it on your phone like an app.",
+      "Open the site and tap Install to keep it as an app. No app store needed.",
       "Pick an IPO to see its demand score, who is subscribing, whether the price is fair, and your odds of allotment.",
-      "Turn on alerts and get a reminder when it opens, closes and allots.",
+      "Sign up free to check your allotment with one tap, and turn on alerts for when an IPO opens, closes and allots.",
     ],
-    tags: ["Next.js", "Live data", "Installable app", "Push alerts"],
+    tags: ["Next.js", "Live data", "Installable app", "English + Gujarati"],
     color: "#f9bd4e",
     image: ipoLens,
     overlay: ipoLensMobile,

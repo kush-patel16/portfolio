@@ -6,6 +6,7 @@ import ipoLens from "@/public/projects/ipo-lens.png";
 import ipoLensCalendar from "@/public/projects/ipo-lens-calendar.png";
 import ipoLensDetail from "@/public/projects/ipo-lens-detail.png";
 import ipoLensMobile from "@/public/projects/ipo-lens-mobile.png";
+import ipoLensPan from "@/public/projects/ipo-lens-pan.png";
 import ipoLensTrack from "@/public/projects/ipo-lens-track.png";
 import botChat from "@/public/projects/support-bot-chat.png";
 import botDashboard from "@/public/projects/support-bot-dashboard.png";
@@ -71,8 +72,8 @@ export const details: Record<string, ToolDetail> = {
       "A free research tool for anyone applying to Indian IPOs. It pulls the public numbers for every Mainboard and SME issue into one place and explains them in plain language.",
     why: [
       { name: "Decide in minutes", about: "Demand, price, allotment odds and the key dates for an IPO are on one page, not spread across five sites." },
-      { name: "Real numbers first", about: "Built on public NSE and BSE data. Grey market premium is shown separately and clearly labelled unofficial." },
-      { name: "Never miss a date", about: "A calendar and push alerts tell you when an IPO opens, closes and allots." },
+      { name: "Real numbers first", about: "Built on public NSE and BSE data. Informal pre-listing premiums are kept separate and disclosed as such." },
+      { name: "Never miss a date", about: "A calendar, a watchlist and alerts tell you when an IPO opens, closes and allots." },
     ],
     features: [
       { name: "Live IPO list", about: "Open, upcoming and closed Mainboard and SME IPOs, with search and filters." },
@@ -83,27 +84,32 @@ export const details: Record<string, ToolDetail> = {
       { name: "Is the price fair?", about: "P/E set against similar listed companies." },
       { name: "Anchor book rating", about: "How strong the big investors who came in before the IPO are." },
       { name: "Growth and use of money", about: "Is the business growing, and where the IPO money goes." },
-      { name: "Grey market premium", about: "Shown for reference and clearly labelled unofficial, with its source credited." },
+      { name: "IPOscope", about: "The premium quoted before listing, with the expected profit per application. Informal figures, disclosed as such, with the source credited." },
       { name: "IPO calendar", about: "Every open, close, allotment and listing date, with the live figure that matters that day." },
       { name: "Track record", about: "How the year's IPOs trade against their issue price: gainers, losers and the typical result." },
       { name: "Push alerts", about: "A reminder when an IPO opens, closes today, or allots." },
-      { name: "Allotment check", about: "Links to the registrar's status page, with your PAN saved only on your own device." },
-      { name: "Install it like an app", about: "Works from the home screen, with Day, Night and Auto themes." },
+      { name: "PAN and allotment", about: "Save your PAN once, then check every allotment with one tap." },
+      { name: "Watchlist", about: "Bookmark the IPOs you care about and follow them in one place, saved on your device." },
+      { name: "English and Gujarati", about: "Switch the whole app between the two languages in Settings." },
+      { name: "Free account", about: "Sign up in about 20 seconds to unlock saved PANs, automatic allotment checks, IPOscope and IPO updates." },
+      { name: "One-tap install", about: "An Install button adds it to your phone or computer like an app, with no app store. Day, Night and Auto themes." },
     ],
     get: {
       title: "How to use it",
-      about: "Nothing to download and no account. It runs in the browser and can be added to your phone like an app.",
+      about: "It runs in the browser and installs like an app, with no app store. Browsing every IPO is open to all; a free account unlocks the personal features.",
       steps: [
         "Open the live site on your phone or computer.",
-        "To keep it as an app, open the browser menu and choose Install app or Add to Home Screen.",
-        "Tap the bell at the top and allow notifications to get alerts when an IPO opens, closes and allots.",
+        "Tap Install on the banner at the top to keep it as an app.",
+        "Sign up free with your name, mobile number and email to unlock saved PANs, one-tap allotment checks and IPOscope.",
+        "Open Settings to turn on IPO alerts and to switch between English and Gujarati.",
       ],
-      note: "Scores, odds and labels are arithmetic on public data, for learning. They are not investment advice.",
+      note: "Scores, odds and labels are arithmetic on public data, for learning. IPOscope premiums are informal, unregulated figures. Nothing here is investment advice.",
     },
     gallery: [
-      { image: ipoLens, label: "All IPOs", alt: "IPO Lens home: every open and closed IPO as a card with dates, price, lot size and times subscribed" },
+      { image: ipoLens, label: "All IPOs", alt: "IPO Lens home: an Install banner, a search box, and every IPO as a card with dates, price, lot size and times subscribed" },
       { image: ipoLensDetail, label: "One IPO in depth", alt: "IPO Lens detail page for one IPO: status timeline, subscription so far, demand score, price band, lot size and minimum investment" },
       { image: ipoLensCalendar, label: "Calendar", alt: "IPO Lens calendar listing each day's IPO openings, closings, allotments and listings with a live figure for each" },
+      { image: ipoLensPan, label: "PAN and allotment", alt: "IPO Lens PAN and allotment screen: save your PAN once and check every allotment with one tap, unlocked by a free account" },
       { image: ipoLensTrack, label: "Track record", alt: "IPO Lens track record: how many of the year's IPOs trade above their issue price, the typical gain, and the biggest gainers" },
       { image: ipoLensMobile, label: "On a phone", alt: "IPO Lens on a phone-sized screen", tall: true },
     ],
