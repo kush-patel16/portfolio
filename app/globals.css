@@ -567,6 +567,48 @@ html[data-season="winter"] .season-sky {
     linear-gradient(rgb(150 200 255 / 0.03), rgb(150 200 255 / 0.03));
 }
 
+/* Winter: a Santa hat on the KP logo. It drops on when winter starts and wiggles on hover. */
+.santa-hat {
+  display: none;
+  transform-box: fill-box;
+  transform-origin: 20% 100%;
+}
+@keyframes hat-on {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-18deg);
+  }
+}
+@keyframes hat-wiggle {
+  30% {
+    transform: rotate(-10deg);
+  }
+  65% {
+    transform: rotate(7deg);
+  }
+}
+html[data-season="winter"] .santa-hat {
+  display: block;
+  animation: hat-on 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+html[data-season="winter"] a:hover .santa-hat {
+  animation: hat-wiggle 0.6s ease-in-out;
+}
+/* Winter: the snowman waits below the bottom edge and rises out of the drift (see season.tsx) */
+.season-snowman {
+  position: fixed;
+  bottom: 6px;
+  z-index: 41;
+  width: 40px;
+  margin-left: -20px;
+  pointer-events: none;
+  transform: translateY(120%);
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.season-snowman.up {
+  transform: none;
+}
+
 /* Monsoon: storm light, cloud drifting across the top, mist at the bottom */
 html[data-season="monsoon"] .season-wash {
   --o: 0.85;

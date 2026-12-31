@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MiniBot } from "../bot-face";
+import { Logo } from "../logo";
 import { projects, site } from "../site";
 import { details } from "../tool-details";
 import { WorkflowDemo } from "../workflow-demo";
@@ -28,10 +29,7 @@ export function ToolPage({ slug }: { slug: string }) {
     <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
       <header className="sticky top-4 z-20 mt-4 flex items-center justify-between rounded-full border border-line bg-background/90 py-2 pl-2 pr-2">
         <Link href="/" className="flex items-center gap-3" aria-label={`${site.name}, home`}>
-          <svg viewBox="0 0 48 40" fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" className="ml-3 h-7 w-auto" aria-hidden>
-            <path d="M7 5v30M7 22 21 5M12 17l10 18" stroke="currentColor" />
-            <path d="M30 35V5h6a8.5 8.5 0 0 1 0 17h-6" stroke="var(--color-accent)" />
-          </svg>
+          <Logo />
           <span className="hidden leading-tight sm:block">
             <span className="block text-sm font-medium">{site.name}</span>
             <span className="block text-xs text-muted">{site.role}</span>

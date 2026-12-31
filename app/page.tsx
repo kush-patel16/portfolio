@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MiniBot } from "./bot-face";
 import { Buddy } from "./buddy";
+import { Logo } from "./logo";
 import { ContactForm } from "./contact-form";
 import { automation, moreRepos, projects, site } from "./site";
 import { WorkflowDemo } from "./workflow-demo";
@@ -45,20 +46,7 @@ export default function Home() {
       {/* Floating pill header: stays on screen. Near-solid rather than blurred, because a live blur is redrawn on every scroll frame */}
       <header className="rise sticky top-4 z-20 mt-4 flex items-center justify-between rounded-full border border-line bg-background/90 py-2 pl-2 pr-2">
         <a href="#top" className="flex items-center gap-3">
-          {/* KP monogram, transparent background. The same mark is the browser tab icon (app/icon.svg) */}
-          <svg
-            viewBox="0 0 48 40"
-            fill="none"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="ml-3 h-7 w-auto"
-            role="img"
-            aria-label={`${site.name} logo`}
-          >
-            <path d="M7 5v30M7 22 21 5M12 17l10 18" stroke="currentColor" />
-            <path d="M30 35V5h6a8.5 8.5 0 0 1 0 17h-6" stroke="var(--color-accent)" />
-          </svg>
+          <Logo label={`${site.name} logo`} />
           <span className="hidden leading-tight sm:block">
             <span className="block text-sm font-medium">{site.name}</span>
             <span className="hidden text-xs text-muted sm:block">

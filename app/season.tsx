@@ -77,6 +77,7 @@ const ICONS: Record<Theme, string> = {
 
 export function Season() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const snowman = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useState<Theme | null>(null);
   const [on, setOn] = useState(true); // visitors can switch the effects off; the choice is remembered
 
@@ -219,6 +220,15 @@ export function Season() {
     // Snow settles on these, wherever they are on screen
     const ledges = theme === "winter" ? [...document.querySelectorAll<HTMLElement>("header, main a.bg-accent")] : [];
 
+    // Winter: a snowman pops up out of the drift under the pointer when it comes near the bottom
+    const man = snowman.current!;
+    const peek = (e: PointerEvent) => {
+      const near = theme === "winter" && e.clientY > window.innerHeight - 110;
+      if (near && !man.classList.contains("up")) man.style.left = `${Math.min(Math.max(e.clientX, 40), window.innerWidth - 40)}px`;
+      man.classList.toggle("up", near);
+    };
+    window.addEventListener("pointermove", peek);
+
     let last = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -337,6 +347,8 @@ export function Season() {
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", peek);
+      man.classList.remove("up");
       window.removeEventListener("resize", size);
       ctx.clearRect(0, 0, W, H);
     };
@@ -351,6 +363,20 @@ export function Season() {
       <div className="season-layer season-sun" aria-hidden />
       <div className="season-layer season-wash" aria-hidden />
       <canvas ref={canvas} className="season-layer season-canvas" aria-hidden />
+      <div ref={snowman} className="season-snowman" aria-hidden>
+        <svg viewBox="0 0 40 52">
+          <circle cx="20" cy="38" r="12" fill="#fff" />
+          <circle cx="20" cy="20" r="8.5" fill="#fff" />
+          <path d="M12 12.5h16M14.5 12V5h11v7" fill="#22262b" stroke="#22262b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M12.5 25.5q7.5 4 15 0" fill="none" stroke="#e0342f" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M25 26l2 8" stroke="#e0342f" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="17" cy="18.5" r="1.2" fill="#22262b" />
+          <circle cx="23" cy="18.5" r="1.2" fill="#22262b" />
+          <path d="M20 21l6 1.5-6 1z" fill="#f08a2c" />
+          <circle cx="20" cy="34" r="1.2" fill="#22262b" />
+          <circle cx="20" cy="40" r="1.2" fill="#22262b" />
+        </svg>
+      </div>
       {theme && (
         <button
           type="button"
