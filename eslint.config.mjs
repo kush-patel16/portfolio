@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local scratch folders (mock-ups and helper scripts), not part of the site:
+    "concepts/**",
+    "github-profile/**",
   ]),
 ]);
 

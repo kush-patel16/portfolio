@@ -76,7 +76,7 @@ export const details: Record<string, ToolDetail> = {
       { name: "Never miss a date", about: "A calendar, a watchlist and alerts tell you when an IPO opens, closes and allots." },
     ],
     features: [
-      { name: "Live IPO list", about: "Open, upcoming and closed Mainboard and SME IPOs, with search and filters." },
+      { name: "Live IPO list", about: "Open, upcoming and closed Mainboard and SME IPOs, with search and filters. Prices refresh about every minute." },
       { name: "Demand score", about: "A 0–100 score with a plain label, from Cautious to Strong Institutional Demand." },
       { name: "Subscription breakdown", about: "Times subscribed and shares bid for Retail, sNII and bNII, day by day." },
       { name: "In simple words", about: "A short plain-language read on demand, price, growth and big investors." },
@@ -88,10 +88,10 @@ export const details: Record<string, ToolDetail> = {
       { name: "IPO calendar", about: "Every open, close, allotment and listing date, with the live figure that matters that day." },
       { name: "Track record", about: "How the year's IPOs trade against their issue price: gainers, losers and the typical result." },
       { name: "Push alerts", about: "A reminder when an IPO opens, closes today, or allots." },
-      { name: "PAN and allotment", about: "Save your PAN once, then check every allotment with one tap." },
+      { name: "PAN and allotment", about: "Save your PAN once and the app checks every allotment for you, or open the registrar's own page in one tap." },
       { name: "Watchlist", about: "Bookmark the IPOs you care about and follow them in one place, saved on your device." },
       { name: "English and Gujarati", about: "Switch the whole app between the two languages in Settings." },
-      { name: "Free account", about: "Sign up in about 20 seconds to unlock saved PANs, automatic allotment checks, IPOscope and IPO updates." },
+      { name: "Free account", about: "Sign up in about 20 seconds, confirmed with a 6-digit code sent to your email, to unlock saved PANs, automatic allotment checks, IPOscope and IPO updates." },
       { name: "One-tap install", about: "An Install button adds it to your phone or computer like an app, with no app store. Day, Night and Auto themes." },
     ],
     get: {
@@ -100,14 +100,14 @@ export const details: Record<string, ToolDetail> = {
       steps: [
         "Open the live site on your phone or computer.",
         "Tap Install on the banner at the top to keep it as an app.",
-        "Sign up free with your name, mobile number and email to unlock saved PANs, one-tap allotment checks and IPOscope.",
+        "Sign up free with your name, mobile number and email, and enter the 6-digit code sent to your inbox. This unlocks saved PANs, automatic allotment checks and IPOscope.",
         "Open Settings to turn on IPO alerts and to switch between English and Gujarati.",
       ],
       note: "Scores, odds and labels are arithmetic on public data, for learning. IPOscope premiums are informal, unregulated figures. Nothing here is investment advice.",
     },
     gallery: [
       { image: ipoLens, label: "All IPOs", alt: "IPO Lens home: an Install banner, a search box, and every IPO as a card with dates, price, lot size and times subscribed" },
-      { image: ipoLensDetail, label: "One IPO in depth", alt: "IPO Lens detail page for one IPO: status timeline, subscription so far, demand score, price band, lot size and minimum investment" },
+      { image: ipoLensDetail, label: "One IPO in depth", alt: "IPO Lens detail page for one IPO: status timeline, times subscribed, demand score, a Did you get shares? box with links to the registrar, price band, lot size and minimum investment" },
       { image: ipoLensCalendar, label: "Calendar", alt: "IPO Lens calendar listing each day's IPO openings, closings, allotments and listings with a live figure for each" },
       { image: ipoLensPan, label: "PAN and allotment", alt: "IPO Lens PAN and allotment screen: save your PAN once and check every allotment with one tap, unlocked by a free account" },
       { image: ipoLensTrack, label: "Track record", alt: "IPO Lens track record: how many of the year's IPOs trade above their issue price, the typical gain, and the biggest gainers" },
